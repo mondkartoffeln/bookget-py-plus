@@ -15,6 +15,14 @@ sites:
       - "https://curiosity.lib.harvard.edu/chinese-rare-books/catalog/49-990096027880203941"
       - "https://iiif.lib.harvard.edu/manifests/drs:49423904"
 
+  - site_id: erara
+    urls:
+      - "https://www.e-rara.ch/id/22444847"
+      - "https://www.e-rara.ch/zut/id/22444847"
+      - "https://www.e-rara.ch/i3f/v20/22444847/manifest"
+      - "https://www.e-rara.ch/i3f/v20/22444847/manifest.json"
+      - "https://www.e-rara.ch/i3f/v20/22444847/manifest?locale=de"
+
   - site_id: princeton
     urls:
       - "https://dpul.princeton.edu/eastasian/catalog/coffee-table-123"

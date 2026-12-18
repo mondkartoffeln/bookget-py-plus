@@ -109,6 +109,14 @@ class ResourceManager:
                     raw_path = dest_dir / f"raw.{adapter.site_id}.json"
                     with open(raw_path, "w", encoding="utf-8") as f:
                         json.dump(task.metadata.raw_metadata, f, ensure_ascii=False, indent=2)
+                    if adapter.site_id == "erara":
+                        try:
+                            from bookget.outline import outline_from_manifest, save_structure
+
+                            outline = outline_from_manifest(task.metadata.raw_metadata, task.metadata.title)
+                            save_structure(dest_dir, outline)
+                        except Exception as exc:
+                            logger.warning(f"无法保存自动目录 structure.json: {exc}")
 
             # Get and download images
             if include_images:
@@ -210,6 +218,22 @@ class ResourceManager:
             candidate = getattr(adapter, "fetch_resource", None)
             if callable(candidate):
                 fetch_one = candidate
+        validate_existing = None
+        if hasattr(type(adapter), "validate_resource"):
+            candidate = getattr(adapter, "validate_resource", None)
+            if callable(candidate):
+                validate_existing = candidate
+
+        def existing_file_ok(resource: Resource, path: Path) -> bool:
+            if not path.exists():
+                return False
+            if validate_existing is not None:
+                try:
+                    return bool(validate_existing(resource, path))
+                except Exception as exc:
+                    logger.warning(f"无法校验已有图片 {path.name}: {exc}")
+                    return False
+            return path.stat().st_size >= min_image_size
 
         async def download_one(resource: Resource) -> bool:
             filename = resource.get_filename()
@@ -217,15 +241,17 @@ class ResourceManager:
 
             # Skip if already marked done in checkpoint
             if filename in done_set:
-                task.downloaded_count += 1
-                resource.downloaded = True
-                resource.local_path = str(output_path)
-                if progress_callback:
-                    progress_callback(task.downloaded_count, task.total_resources)
-                return True
+                if existing_file_ok(resource, output_path):
+                    task.downloaded_count += 1
+                    resource.downloaded = True
+                    resource.local_path = str(output_path)
+                    if progress_callback:
+                        progress_callback(task.downloaded_count, task.total_resources)
+                    return True
+                done_set.discard(filename)
 
             # Skip already-downloaded files on disk
-            if output_path.exists() and output_path.stat().st_size >= min_image_size:
+            if existing_file_ok(resource, output_path):
                 logger.debug(f"Skipping existing: {filename}")
                 task.downloaded_count += 1
                 resource.downloaded = True

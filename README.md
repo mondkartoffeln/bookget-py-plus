@@ -1,6 +1,8 @@
 # Bookget
 
-古籍数字资源下载与管理工具，支持从 45 个数字图书馆网站下载古籍图片和文字资源（包括 IIIF 2.x / 3.0 manifest）。全异步架构，插件式适配器设计。
+古籍数字资源下载与管理工具，支持从 46 个数字图书馆网站下载古籍图片和文字资源（包括 IIIF 2.x / 3.0 manifest）。全异步架构，插件式适配器设计。
+
+> **Python版+**：本分支固定在上游提交 `6459c34`。新增 e-rara 薄适配器、IIIF 自动卷级目录、可编辑的四列章级 TSV，以及带 canvas 页标签/多层书签/逐字节验证的原子无损 PDF。用法、校验规则与已知边界见 [doc/PYTHON_PLUS.md](doc/PYTHON_PLUS.md)。
 
 ## 下载普通文件（djvu / pdf / 图片）：`bookget fetch`
 
@@ -18,7 +20,7 @@ bookget fetch --list files.jsonl -o out --via auto
 
 ## 支持的网站
 
-共 **45** 个站点适配器（其中多数走 IIIF），覆盖 69 个域名。下表各列取自适配器代码里的能力声明；新增适配器后请同步更新。
+共 **46** 个站点适配器（其中多数走 IIIF），覆盖 70 个域名。下表各列取自适配器代码里的能力声明；新增适配器后请同步更新。
 
 部分站点会拦截数据中心 IP 或需要登录，实测可用情况见 [.claude/todo.md](.claude/todo.md) 的「不可用站点总表」。
 
@@ -77,6 +79,7 @@ bookget fetch --list files.jsonl -o out --via auto
 | 法国国家图书馆 (BnF Gallica) | `gallica.bnf.fr` | ✓ |  |  |  |
 | 柏林国立图书馆 (Staatsbibliothek zu Berlin) | `digital.staatsbibliothek-berlin.de` | ✓ |  |  |  |
 | 巴伐利亚州立图书馆 (BSB) | `digitale-sammlungen.de` | ✓ |  |  |  |
+| 瑞士 e-rara | `e-rara.ch` | ✓ | ✓ |  |  |
 | 奥地利国家图书馆 (ONB) | `viewer.onb.ac.at` | ✓ |  |  |  |
 | 史密森尼学会 (Smithsonian) | `ids.si.edu` | ✓ |  |  |  |
 
@@ -108,20 +111,14 @@ bookget fetch --list files.jsonl -o out --via auto
 | Generic IIIF | 任意 IIIF Manifest URL | ✓ |  |  |  |
 ## 安装
 
-### 方式一：下载可执行文件（推荐）
+### 方式一：下载可执行文件（Python版+：Windows / Ubuntu 命令行）
 
-前往 [Releases](https://github.com/open-guji/bookget-py/releases) 下载对应平台的文件，无需安装 Python：
+前往 [Python版+ Releases](https://github.com/mondkartoffeln/bookget-py-plus/releases) 下载对应平台的文件，无需安装 Python。本分支只构建 Windows 与 Ubuntu 的命令行版：
 
 | 文件 | 说明 |
 |------|------|
 | `bookget-cli-windows.exe` | Windows 命令行工具，双击运行 |
-| `bookget-cli-macos` | macOS 命令行工具（Apple 芯片 M1/M2/M3/M4） |
-| `bookget-cli-macos-intel` | macOS 命令行工具（Intel 芯片） |
-| `bookget-cli-linux` | Linux 命令行工具 |
-| `bookget-ui-windows.exe` | Windows 图形界面，双击打开浏览器操作 |
-| `bookget-ui-macos` | macOS 图形界面（Apple 芯片） |
-| `bookget-ui-macos-intel` | macOS 图形界面（Intel 芯片） |
-| `bookget-ui-linux` | Linux 图形界面 |
+| `bookget-cli-linux` | Ubuntu 命令行工具 |
 
 下载后可先跑一次自检，确认这份可执行文件依赖齐全：
 
@@ -134,19 +131,14 @@ bookget-cli selftest
 > 请改用下面的 pip 方式并执行 `playwright install chromium`。其余站点
 > 不受影响，可执行文件可直接使用。
 
-> macOS 用户首次运行需赋予执行权限：`chmod +x bookget-cli-macos`
->
-> 不确定芯片类型？终端执行 `uname -m`：`arm64` 选 `-macos`，`x86_64` 选 `-macos-intel`。
-> 在 Intel Mac 上运行 `-macos` 版会报 `bad CPU type in executable`。
->
-> 提示「无法验证开发者」时执行：`xattr -d com.apple.quarantine bookget-cli-macos*`
+Ubuntu 首次运行如无执行权限：`chmod +x bookget-cli-linux`。图形界面（`bookget-ui`）属于上游其他构建，不在 Python版+ 这一版范围内。
 
-### 方式二：pip 安装
+### 方式二：从本分支源码安装
 
-需要 Python 3.10 或更高版本。
+需要 Python 3.10 或更高版本。本分支不发布到 PyPI，请克隆本仓库后在仓库根目录执行：
 
 ```bash
-pip install bookget
+pip install -e ".[dev,pdf]"
 ```
 
 如需下载**识典古籍**（需要浏览器自动化绕过反爬）：

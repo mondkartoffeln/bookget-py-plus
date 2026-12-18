@@ -475,7 +475,8 @@ class GenericIIIFAdapter(BaseIIIFAdapter):
     @classmethod
     def can_handle(cls, url: str) -> bool:
         """Check if URL is a IIIF manifest."""
-        return "manifest" in url.lower() and url.endswith(".json")
+        path = (urlparse(url).path or "").rstrip("/").lower()
+        return path.endswith("/manifest") or path.endswith("/manifest.json")
 
     def extract_book_id(self, url: str) -> str:
         """For generic IIIF, the URL itself is the identifier."""

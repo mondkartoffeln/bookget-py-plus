@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
@@ -29,6 +30,12 @@ from .schema import TOOL_URL, document_schema, list_images
 from .sheet import Section, SheetSpec, find_cjk_font, render_sheet
 from .verify import verify_pdf
 from .writer import Attachment, Outline, PdfWriter
+from bookget.outline import (
+    OutlineDocument,
+    flatten_outline,
+    load_or_build_document,
+    parse_outline_tsv,
+)
 
 logger = logging.getLogger(__name__)
 ENGINES = ("native", "latex")
@@ -100,8 +107,44 @@ def sheet_spec(m: Dict) -> SheetSpec:
     return SheetSpec(head, sub, sections)
 
 
+def _attach_outline(m: Dict, book_dir: Path, outline_tsv: Optional[str]) -> Optional[OutlineDocument]:
+    """Apply a semantic outline (or explicit TSV) to the PDF schema."""
+    document = load_or_build_document(book_dir)
+    if outline_tsv:
+        if document is None:
+            raise ValueError("--outline-tsv 需要 structure.json 或已保存的原始 IIIF 清单来解析 Canvas 标签")
+        nodes = parse_outline_tsv(
+            Path(outline_tsv).read_text(encoding="utf-8-sig"),
+            document.canvas_labels,
+        )
+        document = OutlineDocument(
+            title=document.title,
+            canvas_ids=document.canvas_ids,
+            canvas_labels=document.canvas_labels,
+            nodes=nodes,
+            issues=document.issues,
+            source="tsv",
+        )
+    if document is None:
+        return None
+    if document.canvas_count != len(m["pages"]):
+        raise ValueError(
+            f"目录有 {document.canvas_count} 个 Canvas，但书本有 {len(m['pages'])} 页图像，已停止"
+        )
+    outline: List[Dict] = []
+    for i, (page, label) in enumerate(zip(m["pages"], document.canvas_labels)):
+        page["label"] = label or str(i + 1)
+        page["bookmarks"] = []
+    for level, node in flatten_outline(document.nodes):
+        if node.start_canvas is None:
+            raise ValueError(f"目录节点没有起始 Canvas: {node.title}")
+        outline.append({"level": level, "title": node.title, "start_canvas": node.start_canvas})
+    m["outline"] = outline
+    return document
+
+
 def _build_native(m: Dict, book_dir: Path, out_path: Path, dpi: float, sheet: bool, sheet_dpi: int,
-                  font_path: Optional[str]) -> Path:
+                  font_path: Optional[str]) -> tuple[Path, Optional[tuple[int, str, int]]]:
     lic, holder = m["license"], m["holder"]
     creators = [c.strip() for c in (m.get("author") or "").replace("，", "；").split("；") if c.strip()]
     w = PdfWriter(dpi=dpi)
@@ -118,6 +161,9 @@ def _build_native(m: Dict, book_dir: Path, out_path: Path, dpi: float, sheet: bo
         idx = w.add_jpeg(_as_jpeg(book_dir / p["file"]), label=p["label"], dpi=dpi)
         for level, text in p.get("bookmarks", []):
             w.outlines.append(Outline(level, text, idx))
+    for item in m.get("outline", []):
+        w.outlines.append(Outline(int(item["level"]), item["title"], int(item["start_canvas"]) - 1))
+    sheet_outline = None
     if sheet:
         fp = font_path or find_cjk_font()
         if not fp:
@@ -133,18 +179,20 @@ def _build_native(m: Dict, book_dir: Path, out_path: Path, dpi: float, sheet: bo
                 for pg in pages:
                     w.add_jpeg(pg, label=None, dpi=sheet_dpi)
                 w.outlines.append(Outline(0, f"{m['form_title']} Metadata", first))
+                sheet_outline = (1, f"{m['form_title']} Metadata", first + 1)
     for name, desc, mime in m.get("attachments", []):
         p = book_dir / name
         if p.exists():
             w.attachments.append(Attachment(Path(name).name, p.read_bytes(), mime, desc))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     w.write(out_path)
-    return out_path
+    return out_path, sheet_outline
 
 
 def build_book_pdf(book_dir, out_path=None, *, engine: str = "native", sheet: bool = True, reverse: bool = False,
                    dpi: float = 300.0, name_prefix: Optional[str] = None, sheet_dpi: int = 200,
-                   font_path: Optional[str] = None, verify: bool = True, keep_build: bool = False) -> Path:
+                   font_path: Optional[str] = None, verify: bool = True, keep_build: bool = False,
+                   outline_tsv: Optional[str] = None) -> Path:
     """Build the PDF for one downloaded book directory; returns the output path.
 
     ``engine`` is ``native`` (default) or ``latex``. ``name_prefix`` defaults to
@@ -156,22 +204,48 @@ def build_book_pdf(book_dir, out_path=None, *, engine: str = "native", sheet: bo
         raise ValueError(f"unknown engine {engine!r}; choose from {ENGINES}")
     book_dir = Path(book_dir)
     m = document_schema(book_dir, dpi=dpi, reverse=reverse, name_prefix=name_prefix)
+    _attach_outline(m, book_dir, outline_tsv)
     out_path = Path(out_path) if out_path else book_dir / "pdf" / (m["file_stem"] + ".pdf")
-    if engine == "latex":
-        from .latex import build_latex_pdf
-        if not sheet:
-            logger.info("--no-sheet is ignored by the latex engine (the form is part of the document)")
-        build_latex_pdf(m, book_dir, out_path, dpi=dpi, keep_build=keep_build)
-    else:
-        _build_native(m, book_dir, out_path, dpi, sheet, sheet_dpi, font_path)
-    if verify:
-        res = verify_pdf(out_path, [book_dir / p["file"] for p in m["pages"]])
-        if res is None:
-            logger.warning("PyMuPDF not installed; skipping verification (pip install bookget[pdf])")
-        elif not res[0]:
-            raise RuntimeError(f"verification failed for {out_path.name}: {res[1]}")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.with_name(out_path.name + ".building")
+    sheet_outline = None
+    try:
+        if engine == "latex":
+            from .latex import build_latex_pdf
+            if not sheet:
+                logger.info("--no-sheet is ignored by the latex engine (the form is part of the document)")
+            build_latex_pdf(m, book_dir, tmp_path, dpi=dpi, keep_build=keep_build)
         else:
-            logger.info(f"verified: {res[2]} pages, {res[3]} image pages, images byte-identical")
+            _, sheet_outline = _build_native(m, book_dir, tmp_path, dpi, sheet, sheet_dpi, font_path)
+        if verify:
+            images = [book_dir / p["file"] for p in m["pages"]]
+            outline_expected = None
+            labels_expected = None
+            if "outline" in m and engine == "native":
+                outline_expected = [
+                    (int(item["level"]) + 1, item["title"], int(item["start_canvas"]))
+                    for item in m["outline"]
+                ]
+                if sheet_outline:
+                    outline_expected.append(sheet_outline)
+                labels_expected = [p["label"] for p in m["pages"]]
+            res = verify_pdf(
+                tmp_path,
+                images,
+                expected_outline=outline_expected,
+                expected_page_labels=labels_expected,
+                expected_title=m.get("title"),
+            )
+            if res is None:
+                logger.warning("PyMuPDF not installed; skipping verification (pip install bookget[pdf])")
+            elif not res[0]:
+                raise RuntimeError(f"verification failed for {out_path.name}: {res[1]}")
+            else:
+                logger.info(f"verified: {res[2]} pages, {res[3]} image pages, images byte-identical")
+        os.replace(tmp_path, out_path)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink()
     logger.info(f"PDF written: {out_path} ({out_path.stat().st_size / 1e6:.1f} MB)")
     return out_path
 

@@ -1,0 +1,145 @@
+id	parent	title	start_canvas
+https://www.e-rara.ch/i3f/v20/22444847/range/22711837		Vorderdeckel	canvas:1
+https://www.e-rara.ch/i3f/v20/22444847/range/22711838		Titelblatt	canvas:5
+https://www.e-rara.ch/i3f/v20/22444847/range/22711840		Ad lectorem de hypothesibus huius operis.	canvas:6
+https://www.e-rara.ch/i3f/v20/22444847/range/22711841		Nicolaus Schonbergius cardinalis capuanus, Nicolao Copernico, s.	canvas:7
+https://www.e-rara.ch/i3f/v20/22444847/range/22711842		Ad sanctissimum dominum Paulum III. pontificem maximum, Nicolai Copernici praefatio in libros revolutionum.	canvas:8
+https://www.e-rara.ch/i3f/v20/22444847/range/22711843		Index eorum quae in singulis capitibus, sex librorum [....] continentur.	canvas:13
+https://www.e-rara.ch/i3f/v20/22444847/range/22711865		Liber primus.	canvas:17
+https://www.e-rara.ch/i3f/v20/22444847/range/22711867		Liber secundus.	canvas:70
+https://www.e-rara.ch/i3f/v20/22444847/range/22711868		Liber tertius.	canvas:141
+https://www.e-rara.ch/i3f/v20/22444847/range/22711870		Liber quartus.	canvas:211
+https://www.e-rara.ch/i3f/v20/22444847/range/22711871		Liber quintus.	canvas:282
+https://www.e-rara.ch/i3f/v20/22444847/range/22711873		Liber sextus.	canvas:379
+https://www.e-rara.ch/i3f/v20/22444847/range/22711860		[Impressum.]	canvas:407
+chapter:1:1	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第一章｜1r	canvas:17
+chapter:1:2	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第二章｜1r	canvas:17
+chapter:1:3	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第三章｜1v	canvas:18
+chapter:1:4	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第四章｜2v	canvas:20
+chapter:1:5	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第五章｜3r	canvas:21
+chapter:1:6	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第六章｜4r	canvas:23
+chapter:1:7	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第七章｜5r	canvas:25
+chapter:1:8	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第八章｜5v	canvas:26
+chapter:1:9	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第九章｜7r	canvas:29
+chapter:1:10	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第十章｜7v	canvas:30
+chapter:1:11	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第十一章｜10r	canvas:35
+chapter:1:12	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第十二章｜12r	canvas:39
+chapter:1:13	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第十三章｜19v	canvas:54
+chapter:1:14	https://www.e-rara.ch/i3f/v20/22444847/range/22711865	卷一 第十四章｜21r	canvas:57
+chapter:2:1	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第一章｜27v	canvas:70
+chapter:2:2	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第二章｜28v	canvas:72
+chapter:2:3	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第三章｜29r	canvas:73
+chapter:2:4	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第四章｜32v	canvas:80
+chapter:2:5	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第五章｜33r	canvas:81
+chapter:2:6	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第六章｜33v	canvas:82
+chapter:2:7	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第七章｜34r	canvas:83
+chapter:2:8	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第八章｜38v	canvas:92
+chapter:2:9	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第九章｜38v	canvas:92
+chapter:2:10	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第十章｜39v	canvas:94
+chapter:2:11	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第十一章｜42v	canvas:100
+chapter:2:12	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第十二章｜42v	canvas:100
+chapter:2:13	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第十三章｜43r	canvas:101
+chapter:2:14	https://www.e-rara.ch/i3f/v20/22444847/range/22711867	卷二 第十四章｜44r	canvas:103
+chapter:3:1	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第一章｜63r	canvas:141
+chapter:3:2	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二章｜64r	canvas:143
+chapter:3:3	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第三章｜65v	canvas:146
+chapter:3:4	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第四章｜67r	canvas:149
+chapter:3:5	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第五章｜67v	canvas:150
+chapter:3:6	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第六章｜69r	canvas:153
+chapter:3:7	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第七章｜72v	canvas:160
+chapter:3:8	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第八章｜73v	canvas:162
+chapter:3:9	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第九章｜75r	canvas:165
+chapter:3:10	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十章｜76r	canvas:167
+chapter:3:11	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十一章｜76v	canvas:168
+chapter:3:12	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十二章｜77v	canvas:170
+chapter:3:13	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十三章｜78v	canvas:172
+chapter:3:14	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十四章｜81r	canvas:177
+chapter:3:15	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十五章｜84v	canvas:184
+chapter:3:16	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十六章｜86v	canvas:188
+chapter:3:17	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十七章｜88v	canvas:192
+chapter:3:18	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十八章｜89r	canvas:193
+chapter:3:19	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第十九章｜90r	canvas:195
+chapter:3:20	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二十章｜90v	canvas:196
+chapter:3:21	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二十一章｜92r	canvas:199
+chapter:3:22	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二十二章｜93r	canvas:201
+chapter:3:23	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二十三章｜93v	canvas:202
+chapter:3:24	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二十四章｜93v	canvas:202
+chapter:3:25	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二十五章｜95v	canvas:206
+chapter:3:26	https://www.e-rara.ch/i3f/v20/22444847/range/22711868	卷三 第二十六章｜96r	canvas:207
+chapter:4:1	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第一章｜98v	canvas:212
+chapter:4:2	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二章｜99r	canvas:213
+chapter:4:3	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第三章｜100r	canvas:215
+chapter:4:4	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第四章｜101r	canvas:217
+chapter:4:5	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第五章｜105v	canvas:226
+chapter:4:6	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第六章｜109r	canvas:233
+chapter:4:7	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第七章｜109v	canvas:234
+chapter:4:8	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第八章｜110r	canvas:235
+chapter:4:9	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第九章｜111r	canvas:237
+chapter:4:10	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十章｜111v	canvas:238
+chapter:4:11	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十一章｜112v	canvas:240
+chapter:4:12	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十二章｜114v	canvas:244
+chapter:4:13	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十三章｜115r	canvas:245
+chapter:4:14	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十四章｜116r	canvas:247
+chapter:4:15	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十五章｜117v	canvas:250
+chapter:4:16	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十六章｜118r	canvas:251
+chapter:4:17	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十七章｜119v	canvas:254
+chapter:4:18	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十八章｜120v	canvas:256
+chapter:4:19	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第十九章｜121r	canvas:257
+chapter:4:20	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十章｜122r	canvas:259
+chapter:4:21	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十一章｜122v	canvas:260
+chapter:4:22	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十二章｜123r	canvas:261
+chapter:4:23	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十三章｜123v	canvas:262
+chapter:4:24	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十四章｜124r	canvas:263
+chapter:4:25	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十五章｜127r	canvas:269
+chapter:4:26	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十六章｜127v	canvas:270
+chapter:4:27	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十七章｜128v	canvas:272
+chapter:4:28	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十八章｜129r	canvas:273
+chapter:4:29	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第二十九章｜130r	canvas:275
+chapter:4:30	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第三十章｜131r	canvas:277
+chapter:4:31	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第三十一章｜131v	canvas:278
+chapter:4:32	https://www.e-rara.ch/i3f/v20/22444847/range/22711870	卷四 第三十二章｜132r	canvas:279
+chapter:5:1	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第一章｜133v	canvas:282
+chapter:5:2	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二章｜140v	canvas:296
+chapter:5:3	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三章｜141r	canvas:297
+chapter:5:4	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第四章｜142r	canvas:299
+chapter:5:5	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第五章｜143r	canvas:301
+chapter:5:6	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第六章｜145v	canvas:306
+chapter:5:7	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第七章｜148r	canvas:311
+chapter:5:8	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第八章｜148r	canvas:311
+chapter:5:9	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第九章｜148v	canvas:312
+chapter:5:10	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十章｜149v	canvas:314
+chapter:5:11	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十一章｜151r	canvas:317
+chapter:5:12	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十二章｜153v	canvas:322
+chapter:5:13	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十三章｜153v	canvas:322
+chapter:5:14	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十四章｜154r	canvas:323
+chapter:5:15	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十五章｜155r	canvas:325
+chapter:5:16	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十六章｜156v	canvas:328
+chapter:5:17	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十七章｜158v	canvas:332
+chapter:5:18	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十八章｜158v	canvas:332
+chapter:5:19	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第十九章｜159r	canvas:333
+chapter:5:20	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十章｜160r	canvas:335
+chapter:5:21	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十一章｜161r	canvas:337
+chapter:5:22	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十二章｜161v	canvas:338
+chapter:5:23	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十三章｜162r	canvas:339
+chapter:5:24	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十四章｜164r	canvas:343
+chapter:5:25	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十五章｜164r	canvas:343
+chapter:5:26	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十六章｜165v	canvas:346
+chapter:5:27	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十七章｜166r	canvas:347
+chapter:5:28	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十八章｜167r	canvas:349
+chapter:5:29	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第二十九章｜168r	canvas:351
+chapter:5:30	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三十章｜169r	canvas:353
+chapter:5:31	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三十一章｜172r	canvas:359
+chapter:5:32	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三十二章｜172r	canvas:359
+chapter:5:33	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三十三章｜173r	canvas:361
+chapter:5:34	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三十四章｜178v	canvas:372
+chapter:5:35	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三十五章｜179r	canvas:373
+chapter:5:36	https://www.e-rara.ch/i3f/v20/22444847/range/22711871	卷五 第三十六章｜181r	canvas:377
+chapter:6:1	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第一章｜182r	canvas:379
+chapter:6:2	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第二章｜183r	canvas:381
+chapter:6:3	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第三章｜185v	canvas:386
+chapter:6:4	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第四章｜186v	canvas:388
+chapter:6:5	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第五章｜187r	canvas:389
+chapter:6:6	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第六章｜188v	canvas:392
+chapter:6:7	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第七章｜189v	canvas:394
+chapter:6:8	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第八章｜191v	canvas:398
+chapter:6:9	https://www.e-rara.ch/i3f/v20/22444847/range/22711873	卷六 第九章｜195v	canvas:406

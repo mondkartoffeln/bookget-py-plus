@@ -4,7 +4,7 @@
 - 始终使用中文进行交流和输出
 
 ## 用途
-Bookget 是一个古籍数字资源下载与管理工具，支持从 45 个数字图书馆网站下载古籍的图片和文字资源，
+Bookget 是一个古籍数字资源下载与管理工具，支持从 46 个数字图书馆网站下载古籍的图片和文字资源，
 并可将处理好的古籍影印上传到 Internet Archive。全异步架构，插件式适配器设计。
 
 ## 技术栈
@@ -25,7 +25,7 @@ bookget/
 │   └── resource_manager.py  # 核心协调器，串联适配器→下载器→存储
 ├── models/
 │   └── book.py              # 数据模型 (BookMetadata, Resource, DownloadTask)
-├── adapters/                # 网站适配器 (45 个已注册，registry 自动发现)
+├── adapters/                # 网站适配器 (46 个已注册，registry 自动发现)
 │   ├── base.py              # BaseSiteAdapter 抽象基类
 │   ├── registry.py          # 适配器自动发现与注册
 │   ├── iiif/                # IIIF 站点 (base_iiif.py 处理 v2/v3): Harvard, NDL, Princeton, Stanford/Berkeley, Bodleian, Kyoto, Keio, 関西大 …
@@ -51,7 +51,7 @@ bookget/
 
 ## 实现状态
 - 核心基础设施: 完成
-- 45 个网站适配器（69 个域名）: 完成（以 `AdapterRegistry.list_adapters()` 为准，勿手数文件）
+- 46 个网站适配器（70 个域名）: 完成（以 `AdapterRegistry.list_adapters()` 为准，勿手数文件）
 - 文字资源支持: 部分实现（ctext / 识典 / 维基文库 / 漢籍 / 国图古籍）
 - IA 上传 (`upload`/`ia-patch`/`ia-check`): 完成，`internetarchive` 为可选依赖 (`pip install bookget[ia]`)
 - 批量下载 (`download` 多 URL / `--url-file` / `--retry-failed`): 完成

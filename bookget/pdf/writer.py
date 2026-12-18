@@ -201,6 +201,7 @@ class PdfWriter:
             def build(level, start, end, parent_n):
                 groups = kids(level, start, end)
                 first = last = None
+                total = 0
                 for gi, (i, j) in enumerate(groups):
                     n, o = items[i]
                     prev_n = items[groups[gi - 1][0]][0] if gi > 0 else None
@@ -219,7 +220,8 @@ class PdfWriter:
                     if first is None:
                         first = n
                     last = n
-                return first, last, len(groups)
+                    total += 1 + ccount
+                return first, last, total
             first, last, count = build(0, 0, len(items), outlines_n)
             objs[outlines_n - 1] = b"<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count %d >>" % (first, last, count)
 
