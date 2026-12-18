@@ -40,6 +40,7 @@ def test_gold_auto_outline_matches_13_original_anchors():
         1, 5, 6, 7, 8, 13, 17, 70, 141, 211, 282, 379, 407
     ]
     assert len(document.issues) == 1 and "整书容器" in document.issues[0]
+    assert document.summary == {"retained": 13, "filtered": 1, "bad_refs": 0, "issues": 1}
 
 
 def test_auto_outline_tsv_roundtrip_preserves_titles_ids_and_pages():
@@ -106,6 +107,45 @@ def test_no_structures_returns_page_fallback_not_invented_chapters():
     )
     assert document.source == "page" and document.semantic is False
     assert [(n.title, n.start_canvas) for n in document.nodes] == [("第一叶", 1), ("第二叶", 2)]
+    assert document.summary["retained"] == 2 and document.summary["filtered"] == 0
+
+
+def test_nested_ranges_and_ranges_that_share_a_canvas_keep_their_own_order():
+    manifest = {
+        "label": "多层",
+        "items": [{"id": f"c{i}", "label": str(i)} for i in range(1, 5)],
+        "structures": [
+            {"id": "v", "label": "卷一", "items": [
+                {"id": "p1", "label": "上篇"}, {"id": "p2", "label": "下篇"},
+                {"id": "p3", "label": "附篇"},
+            ]},
+            {"id": "p1", "label": "上篇", "items": ["c1", "c2"]},
+            {"id": "p2", "label": "下篇", "items": ["c2", "c3"]},
+            {"id": "p3", "label": "附篇", "items": ["c4"]},
+        ],
+    }
+    document = outline_from_manifest(manifest)
+    assert len(document.nodes) == 1 and document.nodes[0].start_canvas == 1
+    assert [(child.title, child.start_canvas) for child in document.nodes[0].children] == [
+        ("上篇", 1), ("下篇", 2), ("附篇", 4)
+    ]
+    assert document.summary["bad_refs"] == 0
+
+
+def test_manifest_cycle_falls_back_to_pages_and_reports_the_cycle():
+    manifest = {
+        "label": "循环",
+        "items": [{"id": "c1", "label": "一"}],
+        "structures": [
+            {"id": "root", "label": "根", "items": ["a"]},
+            {"id": "a", "label": "甲", "items": ["b"]},
+            {"id": "b", "label": "乙", "items": ["a"]},
+        ],
+    }
+    document = outline_from_manifest(manifest)
+    assert document.source == "page" and [node.title for node in document.nodes] == ["一"]
+    assert any("循环" in issue for issue in document.issues)
+    assert document.summary["bad_refs"] >= 1
 
 
 def test_dangling_canvas_is_reported_without_dropping_valid_pages():

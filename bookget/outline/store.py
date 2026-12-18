@@ -13,6 +13,14 @@ from .model import OutlineDocument
 logger = logging.getLogger(__name__)
 
 
+def is_iiif_manifest_like(data) -> bool:
+    """Cheap shape check used before trying the generic IIIF outline parser."""
+    if not isinstance(data, dict):
+        return False
+    context = str(data.get("@context", "")).lower()
+    return bool(data.get("sequences") or data.get("structures") or "iiif" in context)
+
+
 def save_structure(book_dir, document: OutlineDocument) -> Path:
     path = Path(book_dir) / "structure.json"
     path.parent.mkdir(parents=True, exist_ok=True)

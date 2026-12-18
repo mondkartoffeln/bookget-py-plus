@@ -74,6 +74,16 @@ def _canvas_list(manifest: dict) -> List[dict]:
     return [c for c in _as_list(manifest.get("items")) if isinstance(c, dict)]
 
 
+def _summarize(retained: int, issues: List[str]) -> Dict[str, int]:
+    filtered = sum(issue.startswith("整书容器") for issue in issues)
+    markers = (
+        "不存在的子范围", "不存在的页或子范围", "不存在的 Canvas",
+        "循环引用", "重复引用", "标识重复",
+    )
+    bad_refs = sum(any(marker in issue for marker in markers) for issue in issues)
+    return {"retained": retained, "filtered": filtered, "bad_refs": bad_refs, "issues": len(issues)}
+
+
 def build_page_outline(
     canvas_ids: List[str],
     canvas_labels: List[str],
@@ -98,6 +108,7 @@ def build_page_outline(
         nodes=nodes,
         issues=list(issues or []),
         source="page",
+        summary={"retained": len(nodes), "filtered": 0, "bad_refs": 0, "issues": len(issues or [])},
     )
 
 
@@ -134,7 +145,9 @@ def outline_from_manifest(manifest: dict, title: str = "") -> OutlineDocument:
     manifest_title = title or _label(manifest.get("label"))
     raw_structures = [s for s in _as_list(manifest.get("structures")) if isinstance(s, dict)]
     if not raw_structures:
-        return build_page_outline(canvas_ids, canvas_labels, manifest_title, issues)
+        fallback = build_page_outline(canvas_ids, canvas_labels, manifest_title, issues)
+        fallback.summary = _summarize(len(fallback.nodes), issues)
+        return fallback
 
     ranges: Dict[str, dict] = {}
     range_ids: List[str] = []
@@ -188,7 +201,9 @@ def outline_from_manifest(manifest: dict, title: str = "") -> OutlineDocument:
     roots = [rid for rid in range_ids if rid not in referenced]
     if not roots:
         issues.append("所有 Range 都存在父引用，无法确定目录入口；未强行猜测")
-        return build_page_outline(canvas_ids, canvas_labels, manifest_title, issues)
+        fallback = build_page_outline(canvas_ids, canvas_labels, manifest_title, issues)
+        fallback.summary = _summarize(len(fallback.nodes), issues)
+        return fallback
 
     built: Dict[str, _Built] = {}
     visiting: Set[str] = set()
@@ -269,7 +284,9 @@ def outline_from_manifest(manifest: dict, title: str = "") -> OutlineDocument:
         filtered_roots.extend(item.node for item in filtered(root))
 
     if not filtered_roots:
-        return build_page_outline(canvas_ids, canvas_labels, manifest_title, issues)
+        fallback = build_page_outline(canvas_ids, canvas_labels, manifest_title, issues)
+        fallback.summary = _summarize(len(fallback.nodes), issues)
+        return fallback
     return OutlineDocument(
         title=manifest_title,
         canvas_ids=canvas_ids,
@@ -277,4 +294,5 @@ def outline_from_manifest(manifest: dict, title: str = "") -> OutlineDocument:
         nodes=filtered_roots,
         issues=issues,
         source="iiif",
+        summary=_summarize(len(filtered_roots), issues),
     )

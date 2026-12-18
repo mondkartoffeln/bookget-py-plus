@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Iterator, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
 
 
 @dataclass
@@ -56,6 +56,7 @@ class OutlineDocument:
     nodes: List[OutlineNode] = field(default_factory=list)
     issues: List[str] = field(default_factory=list)
     source: str = "iiif"
+    summary: Dict[str, int] = field(default_factory=dict)
 
     @property
     def canvas_count(self) -> int:
@@ -74,6 +75,7 @@ class OutlineDocument:
             "canvas_labels": list(self.canvas_labels),
             "nodes": [node.to_dict() for node in self.nodes],
             "issues": list(self.issues),
+            "summary": dict(self.summary),
         }
 
     @classmethod
@@ -85,6 +87,7 @@ class OutlineDocument:
             nodes=[OutlineNode.from_dict(node) for node in data.get("nodes", [])],
             issues=[str(x) for x in data.get("issues", [])],
             source=str(data.get("source", "iiif")),
+            summary={str(k): int(v) for k, v in data.get("summary", {}).items()},
         )
 
 

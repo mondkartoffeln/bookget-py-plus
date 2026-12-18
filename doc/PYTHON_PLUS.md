@@ -68,6 +68,9 @@ IIIF Presentation 2/3 的 `structures` / Range 共用一套内部 `OutlineNode`�
   一级目录。判断同时看覆盖范围与层级，不只是看“Table of Contents”这个词；
 - 坏引用、重复引用、循环、空标题、空壳节点写入 `structure.json` 的
   `issues`，不崩溃，也不编造章节；
+- `structure.json.summary` 记录 `retained`（保留节点）、`filtered`（作为整书
+  容器展开掉的空壳）、`bad_refs`（坏引用/循环/重复引用相关）和 `issues`
+  总条数；金样《天球运行论》是 `retained=13, filtered=1, bad_refs=0`；
 - 完全没有有效结构时退回“每个 Canvas 一条逐页书签”，`structure.json` 的
   `source` 为 `page`。
 
@@ -92,6 +95,10 @@ ID 与 Canvas 起点。
 
 `download --pdf --outline-tsv 目录.tsv` 与先 download、再 `pdf --outline-tsv`
 走同一条 PDF 路径。
+
+有语义目录时默认不显示逐页条目，避免每页一条淹没卷章树。需要时加
+`--page-bookmarks`（`download --pdf` 和 `pdf` 都支持），逐页条目会排在
+语义目录之后。没有语义结构时仍自动逐页回退，不受这个开关影响。
 
 ## 原图可靠性与 PDF 验证
 

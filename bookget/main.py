@@ -271,7 +271,8 @@ async def _download_one(args, config: Config, url: str,
                 pdf_path = build_book_pdf(
                     task.output_dir, engine=getattr(args, "pdf_engine", "native"),
                     sheet=not getattr(args, "no_sheet", False), verify=not getattr(args, "no_verify", False),
-                    outline_tsv=getattr(args, "outline_tsv", None))
+                    outline_tsv=getattr(args, "outline_tsv", None),
+                    page_bookmarks=getattr(args, "page_bookmarks", False))
                 logger.info(f"PDF: {pdf_path}")
 
         if args.json:
@@ -316,7 +317,7 @@ def cmd_pdf(args) -> int:
                 d, args.output, engine=args.engine, sheet=not args.no_sheet, reverse=args.reverse,
                 dpi=args.dpi, name_prefix=args.name_prefix, font_path=args.font,
                 verify=not args.no_verify, keep_build=args.keep_build,
-                outline_tsv=args.outline_tsv,
+                outline_tsv=args.outline_tsv, page_bookmarks=args.page_bookmarks,
             )
             print(out)
         except Exception as e:
@@ -996,6 +997,8 @@ def main():
                             help="With --pdf: skip the PyMuPDF verification of the result")
     p_download.add_argument("--outline-tsv", metavar="FILE", default=None,
                             help="With --pdf: editable outline TSV (id, parent, title, start_canvas)")
+    p_download.add_argument("--page-bookmarks", action="store_true",
+                            help="With --pdf: keep one bookmark per page alongside semantic outline")
     p_download.add_argument("--album", action="store_true",
                             help="Download the whole work (album/scroll) the record belongs to — every sibling "
                                  "record's images and metadata (sites that support it, e.g. NPM Open Data)")
@@ -1026,6 +1029,8 @@ def main():
     p_pdf.add_argument("--font", type=str, default=None, help="CJK font file for the sheet (or $BOOKGET_CJK_FONT)")
     p_pdf.add_argument("--outline-tsv", metavar="FILE", default=None,
                        help="Use this editable outline TSV instead of the saved automatic outline")
+    p_pdf.add_argument("--page-bookmarks", action="store_true",
+                       help="Also keep one bookmark per page alongside the semantic outline")
 
     # outline command
     p_outline = subparsers.add_parser(

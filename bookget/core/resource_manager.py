@@ -109,14 +109,15 @@ class ResourceManager:
                     raw_path = dest_dir / f"raw.{adapter.site_id}.json"
                     with open(raw_path, "w", encoding="utf-8") as f:
                         json.dump(task.metadata.raw_metadata, f, ensure_ascii=False, indent=2)
-                    if adapter.site_id == "erara":
-                        try:
-                            from bookget.outline import outline_from_manifest, save_structure
+                    try:
+                        from bookget.outline import outline_from_manifest, save_structure
+                        from bookget.outline.store import is_iiif_manifest_like
 
+                        if is_iiif_manifest_like(task.metadata.raw_metadata):
                             outline = outline_from_manifest(task.metadata.raw_metadata, task.metadata.title)
                             save_structure(dest_dir, outline)
-                        except Exception as exc:
-                            logger.warning(f"无法保存自动目录 structure.json: {exc}")
+                    except Exception as exc:
+                        logger.warning(f"无法保存自动目录 structure.json: {exc}")
 
             # Get and download images
             if include_images:

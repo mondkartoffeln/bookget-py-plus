@@ -76,6 +76,20 @@ def test_pdf_explicit_131_chapter_tsv_and_known_targets(tmp_path):
     assert _image_bytes(doc, 323) == (book / "images" / "0323.jpg").read_bytes()
 
 
+def test_page_bookmarks_opt_in_keeps_them_after_semantic_tree(tmp_path):
+    book = _tiny_book(tmp_path, 408)
+    out = build_book_pdf(book, sheet=False, verify=True, page_bookmarks=True)
+    doc = pymupdf.open(out)
+    toc = doc.get_toc(simple=True)
+    auto = outline_from_manifest(json.loads(MANIFEST.read_text(encoding="utf-8")))
+    assert len(toc) == 13 + 408
+    assert [(lv, title, page) for lv, title, page in toc[:13]] == [
+        (1, node.title, node.start_canvas) for node in auto.nodes
+    ]
+    assert toc[13][0] == 1 and toc[13][2] == 1
+    assert toc[-1][2] == 408
+
+
 def test_pdf_outline_tsv_roundtrips_without_pdf_page_numbers(tmp_path):
     _tiny_book(tmp_path, 408)
     document = outline_from_manifest(json.loads(MANIFEST.read_text(encoding="utf-8")))

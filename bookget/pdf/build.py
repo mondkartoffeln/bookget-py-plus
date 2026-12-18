@@ -107,7 +107,9 @@ def sheet_spec(m: Dict) -> SheetSpec:
     return SheetSpec(head, sub, sections)
 
 
-def _attach_outline(m: Dict, book_dir: Path, outline_tsv: Optional[str]) -> Optional[OutlineDocument]:
+def _attach_outline(
+    m: Dict, book_dir: Path, outline_tsv: Optional[str], keep_page_bookmarks: bool = False
+) -> Optional[OutlineDocument]:
     """Apply a semantic outline (or explicit TSV) to the PDF schema."""
     document = load_or_build_document(book_dir)
     if outline_tsv:
@@ -134,7 +136,8 @@ def _attach_outline(m: Dict, book_dir: Path, outline_tsv: Optional[str]) -> Opti
     outline: List[Dict] = []
     for i, (page, label) in enumerate(zip(m["pages"], document.canvas_labels)):
         page["label"] = label or str(i + 1)
-        page["bookmarks"] = []
+        if not (keep_page_bookmarks and document.semantic):
+            page["bookmarks"] = []
     for level, node in flatten_outline(document.nodes):
         if node.start_canvas is None:
             raise ValueError(f"目录节点没有起始 Canvas: {node.title}")
@@ -157,12 +160,14 @@ def _build_native(m: Dict, book_dir: Path, out_path: Path, dpi: float, sheet: bo
              "publisher": holder.get("zh", ""), "source": next((u for u in m.get("urls", {}).values() if u), ""),
              "identifier": m.get("pdfinfo", {}).get("ObjectNumber") or m.get("pdfinfo", {}).get("ObjectNumberPrefix") or "",
              "creator_tool": f"bookget-py ({TOOL_URL})"}
+    # Semantic bookmarks come first; the opt-in per-page list (when retained)
+    # follows afterwards rather than drowning the volume/chapter tree.
+    for item in m.get("outline", []):
+        w.outlines.append(Outline(int(item["level"]), item["title"], int(item["start_canvas"]) - 1))
     for p in m["pages"]:
         idx = w.add_jpeg(_as_jpeg(book_dir / p["file"]), label=p["label"], dpi=dpi)
         for level, text in p.get("bookmarks", []):
             w.outlines.append(Outline(level, text, idx))
-    for item in m.get("outline", []):
-        w.outlines.append(Outline(int(item["level"]), item["title"], int(item["start_canvas"]) - 1))
     sheet_outline = None
     if sheet:
         fp = font_path or find_cjk_font()
@@ -192,7 +197,7 @@ def _build_native(m: Dict, book_dir: Path, out_path: Path, dpi: float, sheet: bo
 def build_book_pdf(book_dir, out_path=None, *, engine: str = "native", sheet: bool = True, reverse: bool = False,
                    dpi: float = 300.0, name_prefix: Optional[str] = None, sheet_dpi: int = 200,
                    font_path: Optional[str] = None, verify: bool = True, keep_build: bool = False,
-                   outline_tsv: Optional[str] = None) -> Path:
+                   outline_tsv: Optional[str] = None, page_bookmarks: bool = False) -> Path:
     """Build the PDF for one downloaded book directory; returns the output path.
 
     ``engine`` is ``native`` (default) or ``latex``. ``name_prefix`` defaults to
@@ -204,7 +209,7 @@ def build_book_pdf(book_dir, out_path=None, *, engine: str = "native", sheet: bo
         raise ValueError(f"unknown engine {engine!r}; choose from {ENGINES}")
     book_dir = Path(book_dir)
     m = document_schema(book_dir, dpi=dpi, reverse=reverse, name_prefix=name_prefix)
-    _attach_outline(m, book_dir, outline_tsv)
+    _attach_outline(m, book_dir, outline_tsv, keep_page_bookmarks=page_bookmarks)
     out_path = Path(out_path) if out_path else book_dir / "pdf" / (m["file_stem"] + ".pdf")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = out_path.with_name(out_path.name + ".building")
@@ -226,6 +231,10 @@ def build_book_pdf(book_dir, out_path=None, *, engine: str = "native", sheet: bo
                     (int(item["level"]) + 1, item["title"], int(item["start_canvas"]))
                     for item in m["outline"]
                 ]
+                if page_bookmarks:
+                    for page_number, page in enumerate(m["pages"], 1):
+                        for level, title in page.get("bookmarks", []):
+                            outline_expected.append((int(level) + 1, title, page_number))
                 if sheet_outline:
                     outline_expected.append(sheet_outline)
                 labels_expected = [p["label"] for p in m["pages"]]
