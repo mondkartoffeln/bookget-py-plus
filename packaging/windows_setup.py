@@ -146,6 +146,12 @@ def main() -> int:
         links = [desktop / f"{APP_NAME}.lnk", programs / f"{APP_NAME}.lnk"]
         for link in links:
             create_shortcut(link, ui, INSTALL_DIR, icon)
+        # The icon file keeps the same path across upgrades; make Explorer
+        # refresh its cached desktop/Start Menu icon immediately.
+        try:
+            ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+        except Exception:
+            pass
         # Start the freshly installed UI. It runs the local server and opens
         # the default browser; the shortcut therefore needs no console window.
         if "--no-launch" not in sys.argv:

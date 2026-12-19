@@ -14,6 +14,10 @@ export interface DownloadRequest {
   outputDir: string;
   nodeIds?: string[];
   concurrency?: number;
+  /** One-click mode: download the whole book, then build a verified lossless PDF. */
+  buildPdf?: boolean;
+  /** Optional chapter-level TSV content selected by the user. */
+  outlineTsv?: string;
 }
 
 /** Request to expand a manifest node */

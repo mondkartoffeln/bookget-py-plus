@@ -7,6 +7,54 @@ from typing import Dict
 import json
 
 
+def user_config_path() -> Path:
+    """Where the windowed app keeps user-editable settings."""
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming"))
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
+    return base / "bookget" / "config.json"
+
+
+def load_user_storage_root(config: "Config") -> bool:
+    """Apply the GUI's saved output directory. GUJI_OUTPUT_DIR always wins."""
+    if os.environ.get("GUJI_OUTPUT_DIR"):
+        return False
+    path = user_config_path()
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        raw = (data.get("storage") or {}).get("output_root") or data.get("output_root")
+        if raw:
+            config.storage.output_root = Path(raw).expanduser()
+            return True
+    except (OSError, ValueError, TypeError):
+        pass
+    return False
+
+
+def save_user_storage_root(output_root: Path) -> Path:
+    """Persist the GUI's default save directory without clobbering other keys."""
+    path = user_config_path()
+    data = {}
+    if path.is_file():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except (OSError, ValueError):
+            data = {}
+    storage = data.get("storage") if isinstance(data.get("storage"), dict) else {}
+    storage["output_root"] = str(output_root)
+    data["storage"] = storage
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temp, path)
+    return path
+
+
 @dataclass
 class DownloadConfig:
     """Configuration for download behavior."""

@@ -120,7 +120,7 @@ bookget fetch --list files.jsonl -o out --via auto
 3. 需要放到任务栏时，右键桌面上的「Bookget PY+」快捷方式，选择“固定到任务栏”。Windows 不允许安装器静默代固定。
 4. 界面左侧底部有“退出界面服务”。它只停止本机服务，不删除已下载的文件；之后再次双击快捷方式即可重新打开。
 
-Windows 图形版默认保存到 `%USERPROFILE%\Downloads\bookget`；如设置了 `GUJI_OUTPUT_DIR` 则以它为准。界面中也可以修改本次保存目录。
+Windows 图形版默认保存到 `%USERPROFILE%\Downloads\bookget`；可在界面左侧 **设置 → 默认保存位置** 修改，下次启动仍然生效（保存到 `%APPDATA%\bookget\config.json`）。如设置了 `GUJI_OUTPUT_DIR` 则以环境变量为准。新下载页的“保存到”只改当前任务。
 
 其他成品：
 
@@ -165,9 +165,11 @@ playwright install chromium
 双击桌面上的 **Bookget PY+**（或直接运行 `bookget-ui.exe` / `bookget-ui-windows.exe`），会自动打开默认浏览器。窗口只监听 `127.0.0.1` 的 8765 端口，不上传数据。
 
 - 「新下载」页：贴入馆藏地址 / IIIF 清单 / e-rara zoom 页 → **识别这本书** → 查看书目与卷册树 → 下载所选或全部。任务卡显示进度、完成或错误；界面不会再让任务完成后立刻消失。
+- **一步生成归档 PDF**：识别后点“一键下载并合成 PDF”，自动下载全书原图 → 保存 e-rara raw manifest/自动目录 → 生成书签、页面标签并校验无损 PDF。可选附加章级 TSV；不选时使用 IIIF 自动卷级目录，选了则用 TSV 的章级书签。章级 TSV 不能凭空自动生成，需要人工准备后在这里选择。
+- 「设置」页：修改并持久化默认保存位置；`GUJI_OUTPUT_DIR` 环境变量优先，设置页会明确提示。
 - 「搜索书目」页：在接入搜索的馆藏目录里按关键词搜索，或按书名 + 作者精确匹配；点「下载这本」把链接带到下载页。
 - 新界面采用暖白底色、左侧导航、清晰的中文表单和状态卡。已下载/发现/下载中/失败节点用统一状态胶囊显示。
-- **图形界面负责发现和逐节点下载；无损 PDF 合成与章级 TSV 仍用 CLI 命令**（`bookget download --pdf`、`bookget pdf`、`bookget outline`）。发现阶段为 e-rara 保存的 raw/structure 文件可继续离线用于 `bookget pdf`。
+- 无损 PDF 合成和可选章级 TSV 已经接入图形版；CLI 的 `bookget download --pdf`、`bookget pdf`、`bookget outline` 仍然保留，适合批处理和精确指定引擎/页码范围等高级用法。
 
 或通过命令行启动：
 

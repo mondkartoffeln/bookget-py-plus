@@ -54,7 +54,7 @@ def _force_utf8(stream) -> None:
 _force_utf8(sys.stdout)
 _force_utf8(sys.stderr)
 
-from bookget.config import Config
+from bookget.config import Config, load_user_storage_root
 from bookget.core.resource_manager import ResourceManager
 from bookget.adapters.registry import AdapterRegistry, get_adapter
 from bookget.logger import setup_logger, logger
@@ -841,7 +841,8 @@ async def _interactive_mode():
             # Launched from a desktop shortcut, the windowed app should keep
             # its library in the user's Downloads folder rather than beside
             # the installed executable.
-            config.storage.output_root = Path.home() / "Downloads" / "bookget"
+            if not load_user_storage_root(config):
+                config.storage.output_root = Path.home() / "Downloads" / "bookget"
         config.ensure_dirs()
         await cmd_serve(_FakeArgs(), config)
         return
@@ -1191,6 +1192,8 @@ def main():
         elif args.command == "serve":
             if hasattr(args, 'output_dir') and args.output_dir:
                 config.storage.output_root = args.output_dir
+            elif not args.config:
+                load_user_storage_root(config)
             asyncio.run(cmd_serve(args, config))
     except AdapterNotFoundError as e:
         logger.error(f"Unsupported URL: {e.url}")

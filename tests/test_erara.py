@@ -247,3 +247,36 @@ async def test_zoom_entry_resolves_in_discover_and_saves_outline_inputs(tmp_path
         structure = load_structure(book_dir)
         assert structure is not None
         assert [node.title for node in structure.nodes] == ["Liber primus", "Liber secundus"]
+
+
+@pytest.mark.asyncio
+async def test_gui_one_click_downloads_and_builds_pdf_with_manual_tsv(tmp_path, monkeypatch):
+    import pymupdf
+    from bookget.server.sse import EventBus
+    from bookget.server.tasks import TaskManager
+
+    async with _FakeERara() as server:
+        config = _config()
+        adapter = _adapter_for(server, config)
+        monkeypatch.setattr(
+            rm_module, "get_adapter",
+            lambda url, cfg=None, _adapter=adapter: _adapter,
+        )
+        tasks = TaskManager(config, EventBus())
+        book_dir = tmp_path / "oneclick"
+        outline = "id\tparent\ttitle\tstart_canvas\nv\t\tLiber primus\t1r\nc\tv\tCaput primum\t1v\n"
+        task_id = tasks.start_download(
+            url=server.base + "/sbs/content/zoom/22444848",
+            output_dir=str(book_dir),
+            build_pdf=True,
+            outline_tsv=outline,
+        )
+        info = tasks._tasks[task_id]
+        await info.asyncio_task
+        assert info.status == "completed", info.error
+        pdfs = list((book_dir / "pdf").glob("*.pdf"))
+        assert len(pdfs) == 1
+        with pymupdf.open(pdfs[0]) as doc:
+            toc = doc.get_toc(simple=True)
+        assert [1, "Liber primus", 1] in toc
+        assert [2, "Caput primum", 2] in toc

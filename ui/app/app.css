@@ -53,7 +53,8 @@ button:disabled { cursor: default; }
 .brand-row { display: flex; align-items: center; gap: 9px; padding: 0 7px; }
 .brand-mark {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-  background: #212a43; color: #fff; box-shadow: 0 6px 14px rgba(26, 39, 76, .18);
+  background: linear-gradient(135deg, #ffe054 0%, #f4b217 100%); color: #306998;
+  box-shadow: 0 6px 14px rgba(210, 151, 14, .18);
 }
 .brand-mark svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 .brand-name { font-size: 20px; font-weight: 760; letter-spacing: -.045em; }
@@ -133,6 +134,19 @@ button:disabled { cursor: default; }
 .eyebrow { display: block; margin-bottom: 5px; color: #8d96a6; font-size: 10.5px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
 .manifest-heading h2 { margin: 0; color: #202b3f; font-size: 18px; font-weight: 680; line-height: 1.4; letter-spacing: -.02em; }
 .status-pill { flex: none; padding: 5px 10px; border-radius: 999px; background: #ebf8f2; color: #26795d; font-size: 10.5px; font-weight: 700; }
+.oneclick-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #dfe4f6; border-radius: 13px; background: linear-gradient(100deg, #f4f6ff 0%, #fafbff 100%); }
+.oneclick-copy { flex: 1 1 300px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.oneclick-copy strong { color: #34478d; font-size: 12.5px; font-weight: 720; }
+.oneclick-copy span { color: #7d88a2; font-size: 11px; line-height: 1.65; }
+.oneclick-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.tsv-pick { display: inline-flex; align-items: center; max-width: 240px; height: 35px; padding: 0 11px; border: 1px solid #d8ddef; border-radius: 9px; background: #fff; color: #5362a5; font-size: 11.5px; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tsv-pick:hover { border-color: #b3c0ec; background: #f7f9ff; }
+.tsv-pick input { display: none; }
+.tsv-pick span { overflow: hidden; text-overflow: ellipsis; }
+.tsv-clear { border: 0; background: transparent; color: #919aab; font-size: 10.5px; text-decoration: underline; text-underline-offset: 2px; padding: 0 2px; }
+.tsv-clear:hover { color: #b04d48; }
+.oneclick-button { height: 35px; padding: 0 14px; white-space: nowrap; }
+.oneclick-error { margin: -6px 0 12px; color: #b04d48; font-size: 11.5px; }
 
 /* Manifest tree: keep the mature selection/expand logic, restyle for the app. */
 .bdm-manifest-container { border: 1px solid #e2e3eb; border-radius: 13px; overflow: hidden; background: #fff; font-family: inherit; font-size: 12.5px; color: var(--app-ink); }
@@ -189,6 +203,15 @@ button:disabled { cursor: default; }
 .panel-intro p { margin: 0; color: #8a93a2; font-size: 12px; line-height: 1.65; }
 .search-panel .bdm-btn { margin-right: 0; }
 .search-panel > div:last-child { padding: 4px 0 0 !important; }
+.settings-panel { padding: 24px; }
+.default-dir-row { display: flex; gap: 10px; align-items: stretch; margin: 16px 0 10px; }
+.default-dir-row .path-input { flex: 1; height: 42px; }
+.default-dir-row .btn { min-width: 132px; }
+.settings-note { margin-top: 11px; padding: 11px 13px; border: 1px solid #f1dfba; border-radius: 10px; background: #fff9ec; color: #896522; font-size: 11.5px; line-height: 1.7; }
+.settings-panel code { padding: 1px 5px; border-radius: 4px; background: #f1eff7; color: #5f5b8b; font-family: Consolas, monospace; font-size: 11px; }
+.settings-result { margin-top: 13px; padding: 10px 12px; border-radius: 9px; font-size: 12px; line-height: 1.6; }
+.settings-result.is-ok { border: 1px solid #c6eadc; background: #eefaf5; color: #246e55; }
+.settings-result.is-error { border: 1px solid #f2c9c5; background: #fff4f2; color: #a3413d; }
 
 @media (max-width: 920px) {
   .app-shell { grid-template-columns: 1fr; }
@@ -203,4 +226,6 @@ button:disabled { cursor: default; }
   .url-row { flex-direction: column; }
   .url-row .btn { height: 43px; }
   .source-card, .manifest-card, .search-panel { padding: 18px; border-radius: 15px; }
+  .default-dir-row { flex-direction: column; }
+  .default-dir-row .btn { height: 41px; }
 }

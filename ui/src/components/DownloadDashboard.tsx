@@ -44,6 +44,11 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
   const [currentTaskId, setCurrentTaskId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [siteInfo, setSiteInfo] = useState<SiteInfo | null>(null);
+  const [outlineTsv, setOutlineTsv] = useState('');
+  const [outlineName, setOutlineName] = useState('');
+  const [outlineError, setOutlineError] = useState<string | null>(null);
+
+  useEffect(() => { setOutputDir(defaultOutputDir); }, [defaultOutputDir]);
 
   useEffect(() => {
     if (presetUrl?.url) {
@@ -87,6 +92,44 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
     if (!currentTaskId) return;
     startDownload({ taskId: currentTaskId, url, outputDir, concurrency });
   }, [currentTaskId, url, outputDir, startDownload]);
+
+  const handleDownloadWithPdf = useCallback(() => {
+    if (!currentTaskId) return;
+    startDownload({
+      taskId: currentTaskId,
+      url,
+      outputDir,
+      concurrency: 1,
+      buildPdf: true,
+      outlineTsv: outlineTsv.trim() ? outlineTsv : undefined,
+    });
+  }, [currentTaskId, url, outputDir, outlineTsv, startDownload]);
+
+  const handleOutlineFile = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    setOutlineError(null);
+    if (!file) {
+      setOutlineTsv('');
+      setOutlineName('');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setOutlineError('章级 TSV 不能超过 2 MB。');
+      return;
+    }
+    try {
+      setOutlineTsv(await file.text());
+      setOutlineName(file.name);
+    } catch (e) {
+      setOutlineError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  const clearOutlineFile = useCallback(() => {
+    setOutlineTsv('');
+    setOutlineName('');
+    setOutlineError(null);
+  }, []);
 
   const handleExpandNode = useCallback((nodeId: string) => {
     if (!currentTaskId) return;
@@ -194,6 +237,28 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
             </div>
             <span className="status-pill">已识别</span>
           </div>
+          <div className="oneclick-bar">
+            <div className="oneclick-copy">
+              <strong>一步生成归档 PDF</strong>
+              <span>下载全书原图，自动取 IIIF 卷级目录并无损合成 PDF。可附加章级 TSV，用完后自动校验。</span>
+            </div>
+            <div className="oneclick-actions">
+              <label className="tsv-pick" title={outlineName || '选择 id / parent / title / start_canvas 四列 TSV'}>
+                <input type="file" accept=".tsv,.txt,text/tab-separated-values,text/plain"
+                       onChange={handleOutlineFile} />
+                <span>{outlineName || '选择章级 TSV（可选）'}</span>
+              </label>
+              {outlineName && (
+                <button type="button" className="tsv-clear" onClick={clearOutlineFile}>清除</button>
+              )}
+              <button type="button" className="btn btn-primary oneclick-button"
+                      disabled={isCurrentDownloading}
+                      onClick={handleDownloadWithPdf}>
+                {isCurrentDownloading ? '下载中…' : '一键下载并合成 PDF'}
+              </button>
+            </div>
+          </div>
+          {outlineError && <div className="oneclick-error">{outlineError}</div>}
           <ManifestTree
             manifest={currentManifest}
             isDownloading={isCurrentDownloading}

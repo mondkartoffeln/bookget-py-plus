@@ -8,7 +8,7 @@ from typing import Any
 
 from ..config import Config
 from ..core.resource_manager import ResourceManager
-from ..models.manifest import DownloadManifest
+from ..models.manifest import DownloadManifest, NodeStatus
 from ..adapters.registry import AdapterRegistry
 from ..logger import logger
 from .sse import EventBus
@@ -97,6 +97,8 @@ class TaskManager:
         concurrency: int = 1,
         index_id: str = "",
         task_id: str | None = None,
+        build_pdf: bool = False,
+        outline_tsv: str | None = None,
     ) -> str:
         """
         Start an incremental download task asynchronously.
@@ -113,7 +115,8 @@ class TaskManager:
         self._tasks[task_id] = info
 
         info.asyncio_task = asyncio.create_task(
-            self._run_download(task_id, url, output_dir, node_ids, concurrency, index_id)
+            self._run_download(task_id, url, output_dir, node_ids, concurrency, index_id,
+                               build_pdf=build_pdf, outline_tsv=outline_tsv)
         )
         return task_id
 
@@ -282,6 +285,8 @@ class TaskManager:
         node_ids: list[str] | None,
         concurrency: int,
         index_id: str,
+        build_pdf: bool = False,
+        outline_tsv: str | None = None,
     ):
         info = self._tasks[task_id]
         info.status = "running"
@@ -316,6 +321,52 @@ class TaskManager:
             })
 
         try:
+            manifest = info.manifest
+            if build_pdf:
+                # One-click archive path: the higher-level download is the
+                # same robust path as `bookget download`, so it writes
+                # images/, metadata.json, raw manifest and structure.json in
+                # the exact layout build_book_pdf expects.
+                task = await manager.download(
+                    url=url,
+                    output_dir=Path(output_dir),
+                    index_id=index_id,
+                    progress_callback=progress_cb,
+                )
+                if task.failed_count:
+                    raise RuntimeError(
+                        f"{task.failed_count} 张图片下载失败，未生成 PDF。重新提交同一地址会跳过已完成文件。"
+                    )
+                if task.downloaded_count == 0:
+                    raise RuntimeError("没有下载到可用于 PDF 的图像。")
+                import os
+                import tempfile
+                tsv_path = None
+                try:
+                    if outline_tsv and outline_tsv.strip():
+                        fd, path = tempfile.mkstemp(prefix="bookget-outline-", suffix=".tsv")
+                        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                            handle.write(outline_tsv)
+                        tsv_path = path
+                    from ..pdf import build_book_pdf
+                    pdf_path = await asyncio.to_thread(
+                        build_book_pdf, Path(output_dir), outline_tsv=tsv_path)
+                finally:
+                    if tsv_path:
+                        Path(tsv_path).unlink(missing_ok=True)
+                if manifest is not None:
+                    self._mark_manifest_complete(manifest.root)
+                    self.bus.publish("manifest_updated", {
+                        "taskId": task_id,
+                        "manifest": manifest.to_dict(),
+                    })
+                info.status = "completed"
+                self.bus.publish("task_completed", {
+                    "taskId": task_id,
+                    "pdf": str(pdf_path),
+                    **({"manifest": manifest.to_dict()} if manifest is not None else {}),
+                })
+                return
             manifest = await manager.download_incremental(
                 url=url,
                 output_dir=Path(output_dir),
@@ -342,3 +393,11 @@ class TaskManager:
             })
         finally:
             await manager.close()
+
+    @staticmethod
+    def _mark_manifest_complete(node) -> None:
+        for child in getattr(node, "children", []) or []:
+            TaskManager._mark_manifest_complete(child)
+        node.status = NodeStatus.COMPLETED
+        if getattr(node, "total_items", 0):
+            node.downloaded_items = node.total_items

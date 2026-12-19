@@ -1,15 +1,18 @@
 """REST API route handlers."""
 import asyncio
 import json
+import os
 from aiohttp import web
 
 from .sse import sse_stream
+from ..config import save_user_storage_root, user_config_path
 
 
 def setup_routes(app: web.Application):
     app.router.add_get("/api/search", handle_search)
     app.router.add_get("/api/match", handle_match)
     app.router.add_get("/api/config", handle_config)
+    app.router.add_post("/api/config", handle_save_config)
     app.router.add_post("/api/shutdown", handle_shutdown)
     app.router.add_get("/api/sites", handle_sites)
     app.router.add_get("/api/sites/check", handle_check_url)
@@ -93,7 +96,40 @@ async def handle_config(request: web.Request):
         output_root = str(_Path(config.storage.output_root).resolve())
     except Exception:
         output_root = str(config.storage.output_root)
-    return _json({"defaultOutputDir": output_root})
+    return _json({
+        "defaultOutputDir": output_root,
+        "envOverride": bool(os.environ.get("GUJI_OUTPUT_DIR")),
+        "configPath": str(user_config_path()),
+    })
+
+
+async def handle_save_config(request: web.Request):
+    """Persist the GUI default save directory into the per-user config file."""
+    if os.environ.get("GUJI_OUTPUT_DIR"):
+        return _err("环境变量 GUJI_OUTPUT_DIR 正在覆盖界面设置，请先取消该变量后再修改。", 409)
+    body = await _body(request)
+    raw = str(body.get("defaultOutputDir") or "").strip()
+    if not raw:
+        return _err("请填写默认保存位置。")
+    from pathlib import Path
+    target = Path(raw).expanduser()
+    if not target.is_absolute():
+        return _err("请填写绝对路径，例如 D:\\中华古籍。")
+    try:
+        target = target.resolve()
+        if target.exists() and not target.is_dir():
+            return _err("这个路径是一个文件，请选择文件夹。")
+        target.mkdir(parents=True, exist_ok=True)
+        probe = target / ".bookget-write-test"
+        try:
+            probe.write_text("ok", encoding="utf-8")
+        finally:
+            probe.unlink(missing_ok=True)
+        save_user_storage_root(target)
+        request.app["config"].storage.output_root = target
+        return _json({"ok": True, "defaultOutputDir": str(target), "configPath": str(user_config_path())})
+    except OSError as exc:
+        return _err(f"无法使用这个目录：{exc}")
 
 
 async def handle_shutdown(request: web.Request):
@@ -153,6 +189,10 @@ async def handle_start_download(request: web.Request):
     output_dir = body.get("outputDir") or body.get("output_dir", "")
     node_ids = body.get("nodeIds") or body.get("node_ids")
     concurrency = int(body.get("concurrency", 1))
+    build_pdf = bool(body.get("buildPdf"))
+    outline_tsv = body.get("outlineTsv")
+    if outline_tsv is not None and not isinstance(outline_tsv, str):
+        return _err("outlineTsv must be text")
     # Honour a client-supplied id so SSE events land on the task the caller is
     # already tracking (the web UI keys everything by its discovery id).
     client_task_id = body.get("taskId") or body.get("task_id") or None
@@ -165,6 +205,8 @@ async def handle_start_download(request: web.Request):
         node_ids=node_ids,
         concurrency=concurrency,
         task_id=client_task_id,
+        build_pdf=build_pdf,
+        outline_tsv=outline_tsv,
     )
     return _json({"taskId": task_id})
 
