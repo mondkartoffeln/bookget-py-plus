@@ -86,11 +86,9 @@ def open_library_item(root: str | os.PathLike, name: str = "") -> None:
         if not target.exists():
             raise FileNotFoundError("这个文件夹不存在，可能已被移动")
     if sys.platform == "win32":
-        if target.is_file():
-            subprocess.Popen(["explorer.exe", f"/select,{target}"])
-        else:
-            os.startfile(str(target))  # type: ignore[attr-defined]
+        # Files open in their default application (PDFs in the PDF reader);
+        # folders still open in Explorer.
+        os.startfile(str(target))  # type: ignore[attr-defined]
         return
     command = "open" if sys.platform == "darwin" else "xdg-open"
-    folder = target.parent if target.is_file() else target
-    subprocess.Popen([command, str(folder)])
+    subprocess.Popen([command, str(target)])

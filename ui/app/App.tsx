@@ -432,7 +432,7 @@ export const App: React.FC = () => {
                                 <span className="book-open">单击打开文件夹<Icon name="arrow" /></span>
                               ) : (
                                 <button className="book-open" type="button" onClick={openItem}>
-                                  在目录中显示<Icon name="arrow" />
+                                  用默认应用打开<Icon name="arrow" />
                                 </button>
                               )}
                             </div>

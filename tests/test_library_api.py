@@ -5,6 +5,7 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from bookget.config import Config
 from bookget.server.app import create_app
+from bookget.server import library as library_module
 from bookget.server.library import scan_library
 
 
@@ -25,6 +26,22 @@ def test_scan_library_counts_books_files_sizes_and_skips_hidden(tmp_path):
     assert by_name["阿方索天体运动表"]["files"] == 2
     assert by_name["阿方索天体运动表"]["size"] == 9
     assert by_name["cover.png"]["kind"] == "file"
+
+
+def test_open_library_item_opens_files_directly_and_folders_as_folders(tmp_path, monkeypatch):
+    photo = tmp_path / "书.pdf"
+    photo.write_bytes(b"%PDF-test")
+    folder = tmp_path / "一本书"
+    folder.mkdir()
+    calls: list[str] = []
+    monkeypatch.setattr(library_module.sys, "platform", "win32")
+    monkeypatch.setattr(library_module.os, "startfile", lambda path: calls.append(path), raising=False)
+    library_module.open_library_item(tmp_path, "书.pdf")
+    assert calls == [str(photo)]
+    library_module.open_library_item(tmp_path, "一本书")
+    assert calls[-1] == str(folder)
+    library_module.open_library_item(tmp_path)
+    assert calls[-1] == str(tmp_path)
 
 
 @pytest.mark.asyncio
