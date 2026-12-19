@@ -51,6 +51,8 @@ export interface ManifestData {
   progress: ManifestProgress;
   created_at: string;
   updated_at: string;
+  /** Actual per-book folder allocated by the server (title-safe, collision-free). */
+  output_dir?: string;
 }
 
 /** Site information */

@@ -25,7 +25,11 @@ def load_user_storage_root(config: "Config") -> bool:
         return False
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        raw = (data.get("storage") or {}).get("output_root") or data.get("output_root")
+        # GO+ and Python+ intentionally use the same per-user config file.
+        # download_dir is GO+'s key; storage.output_root is our older key.
+        # Prefer download_dir so a choice made in GO+ applies here too.
+        raw = (data.get("download_dir") or (data.get("storage") or {}).get("output_root")
+               or data.get("output_root"))
         if raw:
             config.storage.output_root = Path(raw).expanduser()
             return True
@@ -45,6 +49,8 @@ def save_user_storage_root(output_root: Path) -> Path:
                 data = loaded
         except (OSError, ValueError):
             data = {}
+    data["version"] = 1
+    data["download_dir"] = str(output_root)
     storage = data.get("storage") if isinstance(data.get("storage"), dict) else {}
     storage["output_root"] = str(output_root)
     data["storage"] = storage

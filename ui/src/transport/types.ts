@@ -5,6 +5,8 @@ export interface DiscoverRequest {
   url: string;
   outputDir?: string;
   depth?: number;
+  /** Optional folder name for this book; leave empty to let the title fill it. */
+  name?: string;
 }
 
 /** Request to start downloading */

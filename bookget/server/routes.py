@@ -5,6 +5,7 @@ import os
 from aiohttp import web
 
 from .sse import sse_stream
+from .folders import create_folder, list_folders
 from ..config import save_user_storage_root, user_config_path
 
 
@@ -13,6 +14,8 @@ def setup_routes(app: web.Application):
     app.router.add_get("/api/match", handle_match)
     app.router.add_get("/api/config", handle_config)
     app.router.add_post("/api/config", handle_save_config)
+    app.router.add_get("/api/folders", handle_list_folders)
+    app.router.add_post("/api/folders/create", handle_create_folder)
     app.router.add_post("/api/shutdown", handle_shutdown)
     app.router.add_get("/api/sites", handle_sites)
     app.router.add_get("/api/sites/check", handle_check_url)
@@ -132,6 +135,25 @@ async def handle_save_config(request: web.Request):
         return _err(f"无法使用这个目录：{exc}")
 
 
+async def handle_list_folders(request: web.Request):
+    try:
+        return _json(list_folders(request.rel_url.query.get("path", "")))
+    except ValueError as exc:
+        return _err(str(exc))
+    except OSError as exc:
+        return _err(f"无法读取这个文件夹：{exc}", 500)
+
+
+async def handle_create_folder(request: web.Request):
+    body = await _body(request)
+    try:
+        return _json(create_folder(str(body.get("parent") or ""), str(body.get("name") or "")), 201)
+    except ValueError as exc:
+        return _err(str(exc))
+    except OSError as exc:
+        return _err(f"新建文件夹失败：{exc}", 500)
+
+
 async def handle_shutdown(request: web.Request):
     """Stop the local UI service after responding; files already downloaded stay put."""
     event = request.app.get("shutdown_event")
@@ -160,9 +182,10 @@ async def handle_discover(request: web.Request):
         return _err("url is required")
     output_dir = body.get("outputDir") or body.get("output_dir")
     depth = int(body.get("depth", 1))
+    folder_name = str(body.get("name") or "").strip()
     tm = request.app["task_manager"]
     try:
-        manifest_dict = await tm.discover(url, output_dir, depth)
+        manifest_dict = await tm.discover(url, output_dir, depth, name=folder_name)
         return _json(manifest_dict)
     except Exception as e:
         return _err(str(e), status=500)

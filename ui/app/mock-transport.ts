@@ -100,7 +100,11 @@ export class MockTransport implements TransportAdapter {
     // Simulate network delay
     await delay(800);
     console.log('[MockTransport] discover', req.url);
-    return { ...MOCK_MANIFEST, source_url: req.url };
+    return {
+      ...MOCK_MANIFEST,
+      source_url: req.url,
+      output_dir: `${req.outputDir || './downloads'}/${req.name || MOCK_MANIFEST.title}`,
+    };
   }
 
   async startDownload(req: DownloadRequest): Promise<void> {

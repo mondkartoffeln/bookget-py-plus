@@ -3,6 +3,7 @@ import { DownloadDashboard } from '../src/components/DownloadDashboard';
 import { SearchPanel } from '../src/components/SearchPanel';
 import { HttpTransport } from '../src/transport/http-transport';
 import { MockTransport } from './mock-transport';
+import { DirectoryPicker } from './DirectoryPicker';
 import '../src/styles/components.css';
 import './app.css';
 
@@ -37,6 +38,7 @@ export const App: React.FC = () => {
   const [configPath, setConfigPath] = React.useState('');
   const [savingSettings, setSavingSettings] = React.useState(false);
   const [settingsMessage, setSettingsMessage] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [folderPickerOpen, setFolderPickerOpen] = React.useState(false);
 
   const pickFromSearch = React.useCallback((url: string) => {
     setPresetUrl({ url, key: Date.now() });
@@ -173,43 +175,87 @@ export const App: React.FC = () => {
               {!useMock && <SearchPanel onPick={pickFromSearch} />}
             </section>
           ) : (
-            <section className="panel settings-panel">
-              <div className="panel-intro">
-                <h2>默认保存位置</h2>
-                <p>新下载默认保存到这里。单个任务仍可在“保存到”里临时修改，不会改默认值。</p>
-              </div>
-              <div className="default-dir-row">
-                <input
-                  id="default-output-dir"
-                  className="text-input path-input"
-                  type="text"
-                  value={draftDir}
-                  disabled={envOverride || savingSettings}
-                  onChange={e => setDraftDir(e.target.value)}
-                  spellCheck={false}
-                  placeholder="D:\中华古籍"
-                />
-                <button type="button" className="btn btn-primary"
-                        disabled={envOverride || savingSettings || !draftDir.trim()}
-                        onClick={saveDefaultDir}>
-                  {savingSettings ? '正在保存…' : '保存默认位置'}
-                </button>
-              </div>
-              {envOverride && (
-                <div className="settings-note">
-                  环境变量 <code>GUJI_OUTPUT_DIR</code> 正在覆盖界面设置。取消这个环境变量后，界面才能保存默认位置。
+            <div className="settings-stack">
+              <section className="settings-card">
+                <div className="settings-lead">
+                  <span className="settings-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.2h8.5A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-11Z" /></svg>
+                  </span>
+                  <div>
+                    <h2>默认下载目录</h2>
+                    <p>每本新书会在该目录下新建自己的文件夹，文件夹名使用书名并自动处理非法字符和重名。更改只影响之后的任务。</p>
+                  </div>
                 </div>
-              )}
-              {configPath && (
-                <p className="field-hint">设置保存在：<code>{configPath}</code>。也可以设置环境变量 <code>GUJI_OUTPUT_DIR</code>，它优先于这里的默认值。</p>
-              )}
-              {settingsMessage && (
-                <div className={`settings-result ${settingsMessage.ok ? 'is-ok' : 'is-error'}`}>{settingsMessage.text}</div>
-              )}
-            </section>
+                <label className="field-label" htmlFor="default-output-dir">保存位置</label>
+                <div className="path-row">
+                  <input
+                    id="default-output-dir"
+                    className="path-input"
+                    type="text"
+                    value={draftDir}
+                    disabled={envOverride || savingSettings}
+                    onChange={e => { setDraftDir(e.target.value); setSettingsMessage(null); }}
+                    spellCheck={false}
+                    autoComplete="off"
+                    placeholder="D:\中华古籍"
+                  />
+                  <button type="button" className="outline-button compact"
+                          disabled={envOverride || savingSettings}
+                          onClick={() => setFolderPickerOpen(true)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.2h8.5A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-11Z" /></svg>
+                    浏览…
+                  </button>
+                  <button type="button" className="primary-button compact"
+                          disabled={envOverride || savingSettings || !draftDir.trim()}
+                          onClick={saveDefaultDir}>
+                    {savingSettings ? '正在保存…' : '保存设置'}
+                  </button>
+                </div>
+                <div className="settings-hint">支持中文、空格和较深的目录；绝对路径可以直接粘贴。也可以用“浏览…”选择。</div>
+                {envOverride && (
+                  <div className="settings-note">
+                    环境变量 <code>GUJI_OUTPUT_DIR</code> 正在覆盖界面设置。取消这个环境变量后，界面才能保存默认位置。
+                  </div>
+                )}
+                {settingsMessage && (
+                  <div className={`settings-message${settingsMessage.ok ? '' : ' is-error'}`} role="status">
+                    {settingsMessage.text}
+                  </div>
+                )}
+                {configPath && (
+                  <div className="settings-hint">设置保存在：<code>{configPath}</code>。环境变量 <code>GUJI_OUTPUT_DIR</code> 优先于这里的默认值。</div>
+                )}
+              </section>
+              <section className="settings-card quiet-card">
+                <div className="settings-lead">
+                  <span className="settings-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V6l-8-3Z" /><path d="m8.5 12 2.3 2.3 4.7-4.7" /></svg>
+                  </span>
+                  <div>
+                    <h2>只在本机运行</h2>
+                    <p>界面只接受本机地址访问，不需要账号，不会把地址、书名或下载内容上传到别处。每本书的文件夹映射保存在本机；同名文件夹自动用 -02、-03 区分。</p>
+                  </div>
+                </div>
+                <div className="settings-actions">
+                  <span className="version-label">bookget PY+ · 图形版</span>
+                  <button type="button" className="danger-link" onClick={shutdownService}>退出界面服务</button>
+                </div>
+              </section>
+            </div>
           )}
         </div>
       </main>
+      <DirectoryPicker
+        open={folderPickerOpen && view === 'settings'}
+        initialPath={draftDir}
+        fallbackPath={outputDir || ''}
+        onClose={() => setFolderPickerOpen(false)}
+        onSelect={(path) => {
+          setDraftDir(path);
+          setFolderPickerOpen(false);
+          setSettingsMessage({ ok: true, text: '已选择文件夹，点击“保存设置”后生效。' });
+        }}
+      />
     </div>
   );
 };

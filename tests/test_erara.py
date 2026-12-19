@@ -280,3 +280,29 @@ async def test_gui_one_click_downloads_and_builds_pdf_with_manual_tsv(tmp_path, 
             toc = doc.get_toc(simple=True)
         assert [1, "Liber primus", 1] in toc
         assert [2, "Caput primum", 2] in toc
+
+
+@pytest.mark.asyncio
+async def test_gui_discover_allocates_a_title_named_book_folder(tmp_path, monkeypatch):
+    from bookget.server.sse import EventBus
+    from bookget.server.tasks import TaskManager
+
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    async with _FakeERara() as server:
+        config = _config()
+        adapter = _adapter_for(server, config)
+        monkeypatch.setattr(
+            rm_module, "get_adapter",
+            lambda url, cfg=None, _adapter=adapter: _adapter,
+        )
+        tasks = TaskManager(config, EventBus())
+        root = tmp_path / "library"
+        manifest = await tasks.discover(server.base + "/sbs/content/zoom/22444848", str(root), depth=1)
+        book_dir = Path(manifest["output_dir"])
+        assert book_dir.parent == root.resolve()
+        assert book_dir.name == "Testbuch_ mit Struktur"
+        assert (book_dir / "structure.json").is_file()
+        # Recognizing the same book again reuses that folder instead of creating -02.
+        second = await tasks.discover(server.base + "/sbs/content/zoom/22444848", str(root), depth=1)
+        assert Path(second["output_dir"]) == book_dir

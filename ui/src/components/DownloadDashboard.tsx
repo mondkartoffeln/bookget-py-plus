@@ -41,6 +41,8 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
 
   const [url, setUrl] = useState('');
   const [outputDir, setOutputDir] = useState(defaultOutputDir);
+  const [folderName, setFolderName] = useState('');
+  const [currentBookDir, setCurrentBookDir] = useState<string | null>(null);
   const [currentTaskId, setCurrentTaskId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [siteInfo, setSiteInfo] = useState<SiteInfo | null>(null);
@@ -48,12 +50,18 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
   const [outlineName, setOutlineName] = useState('');
   const [outlineError, setOutlineError] = useState<string | null>(null);
 
-  useEffect(() => { setOutputDir(defaultOutputDir); }, [defaultOutputDir]);
+  useEffect(() => {
+    setOutputDir(defaultOutputDir);
+    setCurrentBookDir(null);
+    setCurrentTaskId(null);
+  }, [defaultOutputDir]);
 
   useEffect(() => {
     if (presetUrl?.url) {
       setUrl(presetUrl.url);
       setError(null);
+      setCurrentTaskId(null);
+      setCurrentBookDir(null);
     }
   }, [presetUrl]);
 
@@ -64,6 +72,8 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
       return;
     }
     setError(null);
+    setCurrentTaskId(null);
+    setCurrentBookDir(null);
     try {
       const check = await transport.checkUrl(trimmed);
       if (!check.supported) {
@@ -72,38 +82,40 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
         return;
       }
       setSiteInfo(check.site ?? null);
-      const manifest = await discover({ url: trimmed, outputDir, depth: 1 });
+      const manifest = await discover({ url: trimmed, outputDir, depth: 1, name: folderName.trim() });
       setManifest(manifest.book_id || trimmed, manifest);
       setCurrentTaskId(manifest.book_id || trimmed);
+      setCurrentBookDir(manifest.output_dir || null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [url, outputDir, transport, discover, setManifest]);
+  }, [url, outputDir, folderName, transport, discover, setManifest]);
 
   const currentManifest = currentTaskId ? manifests[currentTaskId] : null;
   const isCurrentDownloading = currentTaskId ? activeDownloads.has(currentTaskId) : false;
+  const bookDir = currentBookDir || outputDir;
 
   const handleDownloadSelected = useCallback((nodeIds: string[], concurrency: number) => {
     if (!currentTaskId) return;
-    startDownload({ taskId: currentTaskId, url, outputDir, nodeIds, concurrency });
-  }, [currentTaskId, url, outputDir, startDownload]);
+    startDownload({ taskId: currentTaskId, url, outputDir: bookDir, nodeIds, concurrency });
+  }, [currentTaskId, url, bookDir, startDownload]);
 
   const handleDownloadAll = useCallback((concurrency: number) => {
     if (!currentTaskId) return;
-    startDownload({ taskId: currentTaskId, url, outputDir, concurrency });
-  }, [currentTaskId, url, outputDir, startDownload]);
+    startDownload({ taskId: currentTaskId, url, outputDir: bookDir, concurrency });
+  }, [currentTaskId, url, bookDir, startDownload]);
 
   const handleDownloadWithPdf = useCallback(() => {
     if (!currentTaskId) return;
     startDownload({
       taskId: currentTaskId,
       url,
-      outputDir,
+      outputDir: bookDir,
       concurrency: 1,
       buildPdf: true,
       outlineTsv: outlineTsv.trim() ? outlineTsv : undefined,
     });
-  }, [currentTaskId, url, outputDir, outlineTsv, startDownload]);
+  }, [currentTaskId, url, bookDir, outlineTsv, startDownload]);
 
   const handleOutlineFile = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -133,8 +145,8 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
 
   const handleExpandNode = useCallback((nodeId: string) => {
     if (!currentTaskId) return;
-    expandNode({ taskId: currentTaskId, url, outputDir, nodeId });
-  }, [currentTaskId, url, outputDir, expandNode]);
+    expandNode({ taskId: currentTaskId, url, outputDir: bookDir, nodeId });
+  }, [currentTaskId, url, bookDir, expandNode]);
 
   const handleCancelDownload = useCallback(() => {
     if (!currentTaskId) return;
@@ -144,8 +156,8 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
 
   const handleDeleteNodes = useCallback((nodeIds: string[]) => {
     if (!currentTaskId) return;
-    deleteNodes({ taskId: currentTaskId, nodeIds, outputDir });
-  }, [currentTaskId, outputDir, deleteNodes]);
+    deleteNodes({ taskId: currentTaskId, nodeIds, outputDir: bookDir });
+  }, [currentTaskId, bookDir, deleteNodes]);
 
   const tasks: TaskCardProps[] = externalTasks ?? Object.entries(manifests)
     .filter(([id]) => taskStates[id] || activeDownloads.has(id))
@@ -180,7 +192,12 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
                 className="text-input url-input"
                 type="text"
                 value={url}
-                onChange={e => { setUrl(e.target.value); if (error) setError(null); }}
+                onChange={e => {
+                  setUrl(e.target.value);
+                  setCurrentTaskId(null);
+                  setCurrentBookDir(null);
+                  if (error) setError(null);
+                }}
                 onKeyDown={e => { if (e.key === 'Enter') handleDiscover(); }}
                 placeholder="例如 https://www.e-rara.ch/id/22444847"
                 autoComplete="off"
@@ -193,17 +210,40 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
             <p className="field-hint">支持 46 个站点，自动识别馆藏页、IIIF 清单和 e-rara zoom 单页。</p>
           </div>
 
-          <div className="field-group compact">
-            <label className="field-label" htmlFor="bookget-output">保存到</label>
-            <input
-              id="bookget-output"
-              className="text-input path-input"
-              type="text"
-              value={outputDir}
-              onChange={e => setOutputDir(e.target.value)}
-              spellCheck={false}
-            />
+          <div className="destination-grid">
+            <div className="field-group">
+              <label className="field-label" htmlFor="bookget-folder-name">文件夹名（可选）</label>
+              <input
+                id="bookget-folder-name"
+                className="text-input"
+                type="text"
+                value={folderName}
+                onChange={e => {
+                  setFolderName(e.target.value);
+                  setCurrentTaskId(null);
+                  setCurrentBookDir(null);
+                }}
+                placeholder="留空使用书名"
+                spellCheck={false}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="bookget-output">下载根目录</label>
+              <input
+                id="bookget-output"
+                className="text-input path-input"
+                type="text"
+                value={outputDir}
+                onChange={e => {
+                  setOutputDir(e.target.value);
+                  setCurrentTaskId(null);
+                  setCurrentBookDir(null);
+                }}
+                spellCheck={false}
+              />
+            </div>
           </div>
+          <p className="field-hint">识别后会按 Go版+ 的命名规则在根目录下为这套书建立独立文件夹；留空用书名，非法字符替换为 _，重名自动加 -02、-03。</p>
 
           {siteInfo && (
             <div className="source-site-row">
@@ -234,6 +274,7 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
             <div className="manifest-heading-copy">
               <span className="eyebrow">{siteInfo?.site_name || currentManifest.source_site || '已识别'}</span>
               <h2>{currentManifest.title || currentManifest.book_id}</h2>
+              {currentBookDir && <div className="book-folder-path" title={currentBookDir}>保存到：{currentBookDir}</div>}
             </div>
             <span className="status-pill">已识别</span>
           </div>

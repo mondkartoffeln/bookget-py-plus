@@ -59,18 +59,33 @@ class TaskManager:
             await manager.close()
 
     async def discover(
-        self, url: str, output_dir: str | None, depth: int = 1, index_id: str = ""
+        self, url: str, output_dir: str | None, depth: int = 1, index_id: str = "",
+        name: str = "",
     ) -> dict:
-        """Discover book structure and return manifest as dict."""
+        """Discover book structure inside one stable, human-readable folder.
+
+        ``output_dir`` is the download root, not the final book directory:
+        the same title-based folder naming and collision rules as GO+ apply.
+        """
         manager = ResourceManager(self.config)
         try:
+            metadata = await manager.get_metadata(url, index_id=index_id)
+            root = Path(output_dir) if output_dir else self.config.storage.output_root
+            book_id = metadata.source_id or metadata.title or url
+            key = f"{metadata.source_site or 'book'}:{book_id}"
+            from ..bookdir import allocate_folder
+            book_dir = await asyncio.to_thread(
+                allocate_folder, root, key, name, metadata.title or str(book_id)
+            )
             manifest = await manager.discover(
                 url=url,
-                output_dir=Path(output_dir) if output_dir else None,
+                output_dir=book_dir,
                 depth=depth,
                 index_id=index_id,
             )
-            return manifest.to_dict()
+            data = manifest.to_dict()
+            data["output_dir"] = str(book_dir)
+            return data
         finally:
             await manager.close()
 
