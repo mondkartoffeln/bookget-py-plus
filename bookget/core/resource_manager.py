@@ -75,6 +75,11 @@ class ResourceManager:
         try:
             # Extract book ID
             book_id = adapter.extract_book_id(url)
+            # Some entry URLs (e.g. e-rara zoom pages) only carry a page ID in
+            # the URL.  The adapter may resolve the real whole-book ID from the
+            # page before the task/output directory is created.
+            if callable(getattr(type(adapter), "resolve_book_id", None)):
+                book_id = await adapter.resolve_book_id(url, book_id)
             logger.info(f"Downloading: {adapter.site_name} - {book_id}")
 
             # Create download task

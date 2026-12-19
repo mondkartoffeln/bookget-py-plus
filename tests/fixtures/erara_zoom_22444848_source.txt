@@ -1,0 +1,5 @@
+zoom URL：
+https://www.e-rara.ch/sbs/content/zoom/22444848
+
+对应的整书 manifest：
+https://www.e-rara.ch/i3f/v20/22444847/manifest

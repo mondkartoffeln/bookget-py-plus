@@ -22,6 +22,8 @@ sites:
       - "https://www.e-rara.ch/i3f/v20/22444847/manifest"
       - "https://www.e-rara.ch/i3f/v20/22444847/manifest.json"
       - "https://www.e-rara.ch/i3f/v20/22444847/manifest?locale=de"
+      - "https://www.e-rara.ch/sbs/content/zoom/22444848"
+      - "https://www.e-rara.ch/sbs/content/titleinfo/22444847"
 
   - site_id: princeton
     urls:

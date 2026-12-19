@@ -2,7 +2,7 @@
 
 古籍数字资源下载与管理工具，支持从 46 个数字图书馆网站下载古籍图片和文字资源（包括 IIIF 2.x / 3.0 manifest）。全异步架构，插件式适配器设计。
 
-> **Python版+**：本分支固定在上游提交 `6459c34`。新增 e-rara 薄适配器、IIIF 自动卷级目录、可编辑的四列章级 TSV，以及带 canvas 页标签/多层书签/逐字节验证的原子无损 PDF。用法、校验规则与已知边界见 [doc/PYTHON_PLUS.md](doc/PYTHON_PLUS.md)。
+> **Python版+**：本分支固定在上游提交 `6459c34`。新增 e-rara 薄适配器（含从保存 HTML/DOM 验证的 zoom 单页→整书关系解析）、IIIF 自动卷级目录、可编辑的四列章级 TSV，以及带 canvas 页标签/多层书签/逐字节验证的原子无损 PDF。用法、校验规则与已知边界见 [doc/PYTHON_PLUS.md](doc/PYTHON_PLUS.md)。
 
 ## 下载普通文件（djvu / pdf / 图片）：`bookget fetch`
 

@@ -49,8 +49,15 @@ pdf/<书名>.pdf               只有当图像全部通过校验时才会生成
 
 也支持直接给 `/i3f/v20/{VLID}/manifest` 或 `.json`，以及带查询参数的清单
 URL；v2/v3 清单都可解析。现代馆藏页支持 `/{set}/id/{VLID}` 和 `/id/{VLID}`，
-旧 titleinfo 页在数字整体书 ID 时可用。`/content/zoom/...` 的单页地址本版
-只给出明确错误，不按页号猜整书 ID；请改给馆藏页或 manifest。
+旧 titleinfo 页在数字整体书 ID 时可用。
+
+`/content/zoom/{单页VLID}` 也可作为入口。适配器会先读取该 zoom 页，在其
+HTML/DOM 的隐藏 `publicationID` 或 Title 标签的 `/content/titleinfo/{VLID}`
+关系里解析整书 ID，然后在创建任务和输出目录前用它替换掉 `zoom:` 占位编号。
+实测离线样本（单页 `22444848`）同时给出 `publicationID=22444847` 和
+`titleinfo/22444847`，现有 manifest 的第一个 Canvas 也为
+`/i3f/v20/22444847/canvas/22444848`。不按页号加减推算；页面没有关系、关系
+冲突或只有一个无法确认的链接时，明确报错“未能确认整书”。
 
 ### 自动目录（完全离线）
 
@@ -132,8 +139,10 @@ ID 与 Canvas 起点。
 - `https://www.e-rara.ch/robots.txt` 当前为 `User-agent: * / Disallow: /`
   （只对部分搜索抓取器单独放行）。因此本轮只做本地假 IIIF 服务的离线测试，
   没有自动爬取 e-rara，也不保证真实站点的当前入口/许可。
-- 单页 `/content/zoom/...` 的整书关系解析（HTML/METS/OAI）尚未实现；给出
-  明确错误，不猜编号。需要先确认可接受的使用方式后再接入 live。
+- 单页 `/content/zoom/...` 的关系解析对**本地保存的 HTML/DOM** 已实现并测试
+  （`tests/test_erara_zoom.py`，夹具来自 `zoom-22444848.html` 和
+  `zoom-22444848-dom.html`）。未来让 live 请求这个页面仍需另行明确授权；
+  本次材料只作离线开发，不构成真实站点访问许可。HTML 没有关系时绝不猜编号。
 - e-rara 元数据覆盖 Titel、Autor/Beteiligte、Impressum、Umfang、
   Besitzende Institution、DOI、Online seit、Sprache、Rechte 等德语字段；
   未知字段原样保留在 raw manifest，并在 notes 保留 `label: value`。
@@ -148,4 +157,7 @@ ID 与 Canvas 起点。
 
 全部测试默认 `-m 'not live'`，不访问 e-rara。`tests/test_erara.py` 用本地
 aiohttp 假 IIIF 服务跑完整下载、raw/structure 落盘、原图 URL、损坏图重下和
-坏 JPEG 不落正式文件。
+坏 JPEG 不落正式文件；其中 zoom 入口测试也由本地假服务提供保存的 HTML。
+`tests/test_erara_zoom.py` 直接读取真实保存的原始 HTML 与渲染后 DOM，核对
+`publicationID`/titleinfo 关系、冲突时不猜、以及与 408 页 manifest 第一个
+Canvas 的对应关系。

@@ -21,6 +21,7 @@ from ...exceptions import MetadataExtractionError, RateLimitError, ResourceNotFo
 from ...logger import logger
 from ...models.book import BookMetadata, Creator, Resource
 from .base_iiif import BaseIIIFAdapter
+from .erara_zoom import ZoomRelation, ZoomRelationError, parse_zoom_relation, zoom_page_id
 
 
 @AdapterRegistry.register
@@ -40,12 +41,12 @@ class ERaraAdapter(BaseIIIFAdapter):
         re.compile(r"/id/(\d+)(?:$|[/?#])", re.I),
         re.compile(r"/content/titleinfo/(\d+)(?:$|[/?#])", re.I),
     )
-    _zoom_pattern = re.compile(r"/content/zoom/(\d+)", re.I)
-
     def __init__(self, config=None):
         super().__init__(config)
         self._manifest_url_override = ""
         self._manifest_cache: Optional[dict] = None
+        self._pending_zoom_url = ""
+        self._zoom_relation: Optional[ZoomRelation] = None
 
     @classmethod
     def can_handle(cls, url: str) -> bool:
@@ -62,14 +63,55 @@ class ERaraAdapter(BaseIIIFAdapter):
                 if "/i3f/" in url.lower():
                     self._manifest_url_override = url
                 return match.group(1)
-        if self._zoom_pattern.search(url):
-            raise MetadataExtractionError(
-                "e-rara 的单页 zoom 地址需要通过页面关系解析整书 ID；"
-                "这一版尚未解析该入口，请改给馆藏页 /id/{编号} 或 IIIF manifest URL"
-            )
+        page_id = zoom_page_id(url)
+        if page_id:
+            # Async HTML resolution happens before task/output-dir creation.
+            self._pending_zoom_url = url
+            return f"zoom:{page_id}"
         raise MetadataExtractionError(
-            "无法从 e-rara 地址取得整书编号；请给 /id/{编号} 馆藏页或 /i3f/v20/{编号}/manifest"
+            "无法从 e-rara 地址取得整书编号；请给馆藏页 /id/{编号}、"
+            "/content/titleinfo/{编号}、/i3f/v20/{编号}/manifest 或 /content/zoom/{编号}"
         )
+
+    async def _fetch_zoom_html(self, url: str) -> str:
+        session = await self.get_session()
+        async with session.get(request_url(url), headers=self.get_headers(url)) as response:
+            if response.status == 404:
+                raise ResourceNotFoundError(url)
+            if response.status == 429:
+                retry_after = response.headers.get("Retry-After")
+                raise RateLimitError(url, int(retry_after) if retry_after else None)
+            response.raise_for_status()
+            return await response.text(errors="replace")
+
+    async def resolve_book_id(self, url: str, book_id: str) -> str:
+        """Resolve a zoom page through its own publicationID/titleinfo relation.
+
+        Network fetching is deliberate and separate from :func:`parse_zoom_relation`.
+        A zoom placeholder never becomes a download or output-directory ID.
+        """
+        if not book_id.startswith("zoom:"):
+            return book_id
+        page_id = zoom_page_id(url) or book_id.partition(":")[2]
+        try:
+            html = await self._fetch_zoom_html(url)
+            relation = parse_zoom_relation(html)
+        except ZoomRelationError as exc:
+            raise MetadataExtractionError(
+                f"e-rara zoom 页 {url} 未能确认整书（单页 {page_id}）：{exc}"
+            ) from exc
+        except (MetadataExtractionError, ResourceNotFoundError, RateLimitError):
+            raise
+        except Exception as exc:
+            raise MetadataExtractionError(
+                f"读取 e-rara zoom 页失败，未猜测整书：{url}: {exc}"
+            ) from exc
+        self._zoom_relation = relation
+        logger.info(
+            "e-rara zoom 单页 %s → 整书 %s（依据：%s）",
+            page_id, relation.book_id, relation.evidence,
+        )
+        return relation.book_id
 
     def get_manifest_url(self, book_id: str) -> str:
         if self._manifest_url_override and (
@@ -79,6 +121,12 @@ class ERaraAdapter(BaseIIIFAdapter):
         return self.manifest_url_template.format(book_id=book_id)
 
     async def get_metadata(self, book_id: str, index_id: str = "") -> BookMetadata:
+        if book_id.startswith("zoom:"):
+            if not self._pending_zoom_url:
+                raise MetadataExtractionError(
+                    "zoom 单页编号不是整书编号；请先把原始 zoom URL 交给 resolve_book_id 解析"
+                )
+            book_id = await self.resolve_book_id(self._pending_zoom_url, book_id)
         manifest = await self.get_iiif_manifest(book_id)
         if not isinstance(manifest, dict):
             raise MetadataExtractionError(f"e-rara 返回了无效的 IIIF 清单: {book_id}")

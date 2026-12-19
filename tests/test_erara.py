@@ -1,6 +1,7 @@
 """Offline end-to-end tests for the e-rara adapter using a local fake IIIF server."""
 
 import io
+from pathlib import Path
 import pytest
 from aiohttp import web
 from PIL import Image
@@ -28,12 +29,16 @@ class _FakeERara:
         self.runner = None
         self.base = ""
         self.manifest = {}
+        self.zoom_html = (
+            Path(__file__).parent / "fixtures" / "erara_zoom_22444848.html"
+        ).read_text(encoding="utf-8")
 
     async def __aenter__(self):
         app = web.Application()
         app.router.add_get("/i3f/v20/22444847/manifest", self._manifest)
         app.router.add_get("/img/{key}/full/max/0/default.jpg", self._image)
         app.router.add_get("/bad.jpg", self._bad)
+        app.router.add_get("/sbs/content/zoom/22444848", self._zoom)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -56,6 +61,9 @@ class _FakeERara:
 
     async def _bad(self, request):
         return web.Response(body=self.image_bytes["bad"], content_type="image/jpeg")
+
+    async def _zoom(self, request):
+        return web.Response(text=self.zoom_html, content_type="text/html")
 
     def _make_manifest(self):
         base = self.base
@@ -186,3 +194,29 @@ async def test_erara_v3_original_image_urls_and_metadata(tmp_path):
         assert resources[0].url == f"{server.base}/img/1/full/max/0/default.jpg"
         assert resources[1].filename == ""  # default filename is 0002.jpg
         assert resources[1].get_filename() == "0002.jpg"
+
+
+@pytest.mark.asyncio
+async def test_zoom_entry_resolves_publication_id_before_task_and_output_dir(tmp_path, monkeypatch):
+    async with _FakeERara() as server:
+        config = _config()
+        config.storage.output_root = tmp_path / "downloads"
+        adapter = _adapter_for(server, config)
+        zoom_url = server.base + "/sbs/content/zoom/22444848"
+        monkeypatch.setattr(
+            rm_module, "get_adapter",
+            lambda url, cfg=None, _adapter=adapter: _adapter,
+        )
+        manager = ResourceManager(config)
+        try:
+            task = await manager.download(zoom_url)
+        finally:
+            await manager.close()
+        assert task.book_id == "22444847"
+        assert task.metadata.source_id == "22444847"
+        assert Path(task.output_dir).name == "22444847"
+        assert task.downloaded_count == 2 and task.failed_count == 0
+        assert adapter._zoom_relation is not None
+        assert adapter._zoom_relation.book_id == "22444847"
+        assert "publicationID" in adapter._zoom_relation.evidence
+        assert (Path(task.output_dir) / "structure.json").exists()
