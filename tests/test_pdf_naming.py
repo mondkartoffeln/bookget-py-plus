@@ -21,6 +21,9 @@ def test_alfonso_filename_uses_year_chinese_folder_and_main_latin_title():
     assert pdf_file_name(metadata, "阿方索天体运动表") == (
         "1483.阿方索天体运动表.Alfontii regis castelle illustrissimi caelestium motuum tabule.pdf"
     )
+    assert pdf_file_name(metadata, "另一个文件夹", book_name="阿方索天体运动表") == (
+        "1483.阿方索天体运动表.Alfontii regis castelle illustrissimi caelestium motuum tabule.pdf"
+    )
 
 
 def test_duplicate_and_missing_parts_do_not_create_empty_or_repeated_dots():

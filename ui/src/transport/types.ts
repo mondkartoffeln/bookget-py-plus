@@ -7,6 +7,8 @@ export interface DiscoverRequest {
   depth?: number;
   /** Optional folder name for this book; leave empty to let the title fill it. */
   name?: string;
+  /** Optional display/book title (does not replace the original metadata title). */
+  bookName?: string;
 }
 
 /** Request to start downloading */
@@ -18,6 +20,8 @@ export interface DownloadRequest {
   concurrency?: number;
   /** One-click mode: download the whole book, then build a verified lossless PDF. */
   buildPdf?: boolean;
+  /** Optional custom book title for the PDF's middle filename segment. */
+  bookName?: string;
   /** Optional chapter-level TSV content selected by the user. */
   outlineTsv?: string;
 }

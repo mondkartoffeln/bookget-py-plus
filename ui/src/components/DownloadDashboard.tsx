@@ -2,7 +2,6 @@ import React, { useState, useCallback, useEffect } from 'react';
 import type { ManifestData, SiteInfo } from '../types';
 import type { TransportAdapter } from '../transport/types';
 import { useDownloadManager } from '../hooks/useDownloadManager';
-import { ManifestTree } from './ManifestTree';
 import { TaskList } from './TaskList';
 import type { TaskCardProps } from './TaskCard';
 
@@ -39,11 +38,12 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
 }) => {
   const {
     manifests, activeDownloads, taskStates, loading,
-    discover, startDownload, cancelDownload, expandNode, deleteNodes, setManifest,
+    discover, startDownload, cancelDownload, setManifest,
   } = useDownloadManager(transport);
 
   const [url, setUrl] = useState('');
   const [outputDir, setOutputDir] = useState(defaultOutputDir);
+  const [bookName, setBookName] = useState('');
   const [folderName, setFolderName] = useState('');
   const [currentBookDir, setCurrentBookDir] = useState<string | null>(null);
   const [currentTaskId, setCurrentTaskId] = useState<string | null>(null);
@@ -85,28 +85,21 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
         return;
       }
       setSiteInfo(check.site ?? null);
-      const manifest = await discover({ url: trimmed, outputDir, depth: 1, name: folderName.trim() });
+      const manifest = await discover({
+        url: trimmed, outputDir, depth: 1,
+        name: folderName.trim(), bookName: bookName.trim(),
+      });
       setManifest(manifest.book_id || trimmed, manifest);
       setCurrentTaskId(manifest.book_id || trimmed);
       setCurrentBookDir(manifest.output_dir || null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [url, outputDir, folderName, transport, discover, setManifest]);
+  }, [url, outputDir, folderName, bookName, transport, discover, setManifest]);
 
   const currentManifest = currentTaskId ? manifests[currentTaskId] : null;
   const isCurrentDownloading = currentTaskId ? activeDownloads.has(currentTaskId) : false;
   const bookDir = currentBookDir || outputDir;
-
-  const handleDownloadSelected = useCallback((nodeIds: string[], concurrency: number) => {
-    if (!currentTaskId) return;
-    startDownload({ taskId: currentTaskId, url, outputDir: bookDir, nodeIds, concurrency });
-  }, [currentTaskId, url, bookDir, startDownload]);
-
-  const handleDownloadAll = useCallback((concurrency: number) => {
-    if (!currentTaskId) return;
-    startDownload({ taskId: currentTaskId, url, outputDir: bookDir, concurrency });
-  }, [currentTaskId, url, bookDir, startDownload]);
 
   const handleDownloadWithPdf = useCallback(() => {
     if (!currentTaskId) return;
@@ -116,9 +109,10 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
       outputDir: bookDir,
       concurrency: 1,
       buildPdf: true,
+      bookName: bookName.trim() || undefined,
       outlineTsv: outlineTsv.trim() ? outlineTsv : undefined,
     });
-  }, [currentTaskId, url, bookDir, outlineTsv, startDownload]);
+  }, [currentTaskId, url, bookDir, bookName, outlineTsv, startDownload]);
 
   const handleOutlineFile = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -145,22 +139,6 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
     setOutlineName('');
     setOutlineError(null);
   }, []);
-
-  const handleExpandNode = useCallback((nodeId: string) => {
-    if (!currentTaskId) return;
-    expandNode({ taskId: currentTaskId, url, outputDir: bookDir, nodeId });
-  }, [currentTaskId, url, bookDir, expandNode]);
-
-  const handleCancelDownload = useCallback(() => {
-    if (!currentTaskId) return;
-    cancelDownload(currentTaskId);
-    onCancelTask?.(currentTaskId);
-  }, [currentTaskId, cancelDownload, onCancelTask]);
-
-  const handleDeleteNodes = useCallback((nodeIds: string[]) => {
-    if (!currentTaskId) return;
-    deleteNodes({ taskId: currentTaskId, nodeIds, outputDir: bookDir });
-  }, [currentTaskId, bookDir, deleteNodes]);
 
   const tasks: TaskCardProps[] = externalTasks ?? Object.entries(manifests)
     .filter(([id]) => taskStates[id] || activeDownloads.has(id))
@@ -221,8 +199,27 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v13l-5-2.6-5 2.6-3.5-1.8V6.5A2.5 2.5 0 0 1 6.5 4Z" /></svg>
                   <span className="sr-only">书名</span>
                   <input
-                    id="bookget-folder-name"
+                    id="bookget-book-name"
                     name="name"
+                    type="text"
+                    maxLength={120}
+                    value={bookName}
+                    onChange={e => {
+                      setBookName(e.target.value);
+                      setCurrentTaskId(null);
+                      setCurrentBookDir(null);
+                    }}
+                    placeholder="书名（可选）"
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="name-field">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v13l-5-2.6-5 2.6-3.5-1.8V6.5A2.5 2.5 0 0 1 6.5 4Z" /></svg>
+                  <span className="sr-only">文件夹名</span>
+                  <input
+                    id="bookget-folder-name"
+                    name="folderName"
                     type="text"
                     maxLength={120}
                     value={folderName}
@@ -231,7 +228,7 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
                       setCurrentTaskId(null);
                       setCurrentBookDir(null);
                     }}
-                    placeholder="书名（可选）"
+                    placeholder="文件夹名（可选）"
                     spellCheck={false}
                     autoComplete="off"
                   />
@@ -253,8 +250,6 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
           )}
         </>
       )}
-
-      <TaskList tasks={tasks} onCancel={onCancelTask ?? cancelDownload} />
 
       {currentManifest && (
         <section className="panel manifest-card">
@@ -288,17 +283,10 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
             </div>
           </div>
           {outlineError && <div className="oneclick-error">{outlineError}</div>}
-          <ManifestTree
-            manifest={currentManifest}
-            isDownloading={isCurrentDownloading}
-            onDownloadSelected={handleDownloadSelected}
-            onDownloadAll={handleDownloadAll}
-            onExpandNode={handleExpandNode}
-            onCancelDownload={handleCancelDownload}
-            onDeleteNodes={handleDeleteNodes}
-          />
         </section>
       )}
+
+      <TaskList tasks={tasks} onCancel={onCancelTask ?? cancelDownload} />
     </div>
   );
 };

@@ -269,6 +269,7 @@ async def test_gui_one_click_downloads_and_builds_pdf_with_manual_tsv(tmp_path, 
             url=server.base + "/sbs/content/zoom/22444848",
             output_dir=str(book_dir),
             build_pdf=True,
+            book_name="阿方索天体运动表",
             outline_tsv=outline,
         )
         info = tasks._tasks[task_id]
@@ -276,7 +277,7 @@ async def test_gui_one_click_downloads_and_builds_pdf_with_manual_tsv(tmp_path, 
         assert info.status == "completed", info.error
         pdfs = list((book_dir / "pdf").glob("*.pdf"))
         assert len(pdfs) == 1
-        assert pdfs[0].name == "1543.oneclick.Testbuch.pdf"
+        assert pdfs[0].name == "1543.阿方索天体运动表.Testbuch.pdf"
         with pymupdf.open(pdfs[0]) as doc:
             toc = doc.get_toc(simple=True)
         assert [1, "Liber primus", 1] in toc
@@ -307,3 +308,23 @@ async def test_gui_discover_allocates_a_title_named_book_folder(tmp_path, monkey
         # Recognizing the same book again reuses that folder instead of creating -02.
         second = await tasks.discover(server.base + "/sbs/content/zoom/22444848", str(root), depth=1)
         assert Path(second["output_dir"]) == book_dir
+
+
+@pytest.mark.asyncio
+async def test_gui_discover_accepts_separate_book_and_folder_names(tmp_path, monkeypatch):
+    from bookget.server.sse import EventBus
+    from bookget.server.tasks import TaskManager
+
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    async with _FakeERara() as server:
+        config = _config()
+        adapter = _adapter_for(server, config)
+        monkeypatch.setattr(rm_module, "get_adapter", lambda url, cfg=None, _adapter=adapter: _adapter)
+        tasks = TaskManager(config, EventBus())
+        data = await tasks.discover(
+            server.base + "/sbs/content/zoom/22444848", str(tmp_path / "library"),
+            name="阿方索图版", book_name="阿方索天体运动表",
+        )
+        assert Path(data["output_dir"]).name == "阿方索图版"
+        assert data["title"] == "阿方索天体运动表"

@@ -58,10 +58,14 @@ def _truncate_bytes(text: str, limit: int) -> str:
     return candidate.rstrip(_TRAILING + "…") + "…"
 
 
-def pdf_file_name(metadata: Mapping[str, Any], folder_name: str, template: str | None = None) -> str:
+def pdf_file_name(
+    metadata: Mapping[str, Any], folder_name: str, template: str | None = None,
+    book_name: str | None = None,
+) -> str:
     """Return the PDF filename for *metadata* stored in a book folder."""
     year = extract_year(metadata)
-    name = _clean_component(folder_name) or _clean_component(metadata.get("source_id") or "book")
+    name = (_clean_component(book_name) or _clean_component(folder_name)
+            or _clean_component(metadata.get("source_id") or "book"))
     raw_title = re.sub(r"\s+", " ", str(metadata.get("title") or "")).strip()
     title = _clean_component(main_title(raw_title)) or name
     fields = {
@@ -89,8 +93,9 @@ def pdf_file_name(metadata: Mapping[str, Any], folder_name: str, template: str |
     return (stem or "book") + ".pdf"
 
 
-def pdf_output_path(book_dir: Path, template: str | None = None) -> Path:
+def pdf_output_path(book_dir: Path, template: str | None = None, book_name: str | None = None) -> Path:
     book_dir = Path(book_dir)
     metadata_path = book_dir / "metadata.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.is_file() else {}
-    return book_dir / "pdf" / pdf_file_name(metadata, book_dir.name, template=template)
+    return book_dir / "pdf" / pdf_file_name(
+        metadata, book_dir.name, template=template, book_name=book_name)

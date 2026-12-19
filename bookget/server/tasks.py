@@ -23,6 +23,7 @@ class TaskInfo:
     asyncio_task: Any = field(default=None, repr=False)
     manifest: DownloadManifest | None = None
     error: str | None = None
+    book_name: str = ""
 
 
 class TaskManager:
@@ -60,7 +61,7 @@ class TaskManager:
 
     async def discover(
         self, url: str, output_dir: str | None, depth: int = 1, index_id: str = "",
-        name: str = "",
+        name: str = "", book_name: str = "",
     ) -> dict:
         """Discover book structure inside one stable, human-readable folder.
 
@@ -75,7 +76,7 @@ class TaskManager:
             key = f"{metadata.source_site or 'book'}:{book_id}"
             from ..bookdir import allocate_folder
             book_dir = await asyncio.to_thread(
-                allocate_folder, root, key, name, metadata.title or str(book_id)
+                allocate_folder, root, key, name or book_name, metadata.title or str(book_id)
             )
             manifest = await manager.discover(
                 url=url,
@@ -83,6 +84,9 @@ class TaskManager:
                 depth=depth,
                 index_id=index_id,
             )
+            if book_name.strip():
+                manifest.title = book_name.strip()
+                manifest.save(book_dir / "manifest.json")
             data = manifest.to_dict()
             data["output_dir"] = str(book_dir)
             return data
@@ -114,6 +118,7 @@ class TaskManager:
         task_id: str | None = None,
         build_pdf: bool = False,
         outline_tsv: str | None = None,
+        book_name: str = "",
     ) -> str:
         """
         Start an incremental download task asynchronously.
@@ -126,12 +131,13 @@ class TaskManager:
         added another progress bar that could not be matched to the old one.
         """
         task_id = task_id or str(uuid.uuid4())[:8]
-        info = TaskInfo(task_id=task_id, url=url, output_dir=output_dir)
+        info = TaskInfo(task_id=task_id, url=url, output_dir=output_dir, book_name=book_name)
         self._tasks[task_id] = info
 
         info.asyncio_task = asyncio.create_task(
             self._run_download(task_id, url, output_dir, node_ids, concurrency, index_id,
-                               build_pdf=build_pdf, outline_tsv=outline_tsv)
+                               build_pdf=build_pdf, outline_tsv=outline_tsv,
+                               book_name=book_name)
         )
         return task_id
 
@@ -302,6 +308,7 @@ class TaskManager:
         index_id: str,
         build_pdf: bool = False,
         outline_tsv: str | None = None,
+        book_name: str = "",
     ):
         info = self._tasks[task_id]
         info.status = "running"
@@ -367,7 +374,8 @@ class TaskManager:
                     from ..pdf.naming import pdf_output_path
                     pdf_path = await asyncio.to_thread(
                         build_book_pdf, Path(output_dir),
-                        out_path=pdf_output_path(Path(output_dir)), outline_tsv=tsv_path)
+                        out_path=pdf_output_path(Path(output_dir), book_name=book_name or None),
+                        outline_tsv=tsv_path)
                 finally:
                     if tsv_path:
                         Path(tsv_path).unlink(missing_ok=True)

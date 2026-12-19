@@ -207,9 +207,11 @@ async def handle_discover(request: web.Request):
     output_dir = body.get("outputDir") or body.get("output_dir")
     depth = int(body.get("depth", 1))
     folder_name = str(body.get("name") or "").strip()
+    book_name = str(body.get("bookName") or "").strip()
     tm = request.app["task_manager"]
     try:
-        manifest_dict = await tm.discover(url, output_dir, depth, name=folder_name)
+        manifest_dict = await tm.discover(
+            url, output_dir, depth, name=folder_name, book_name=book_name)
         return _json(manifest_dict)
     except Exception as e:
         return _err(str(e), status=500)
@@ -238,6 +240,7 @@ async def handle_start_download(request: web.Request):
     concurrency = int(body.get("concurrency", 1))
     build_pdf = bool(body.get("buildPdf"))
     outline_tsv = body.get("outlineTsv")
+    book_name = str(body.get("bookName") or "").strip()
     if outline_tsv is not None and not isinstance(outline_tsv, str):
         return _err("outlineTsv must be text")
     # Honour a client-supplied id so SSE events land on the task the caller is
@@ -254,6 +257,7 @@ async def handle_start_download(request: web.Request):
         task_id=client_task_id,
         build_pdf=build_pdf,
         outline_tsv=outline_tsv,
+        book_name=book_name,
     )
     return _json({"taskId": task_id})
 
