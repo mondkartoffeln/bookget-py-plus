@@ -12,7 +12,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCancel }) => {
   return (
     <div className="bdm-task-list">
       <div className="bdm-task-list-header">
-        活跃下载 ({activeCount})
+        下载任务{activeCount > 0 ? ` · 正在下载 ${activeCount}` : ''}
       </div>
 
       {tasks.length === 0 ? (

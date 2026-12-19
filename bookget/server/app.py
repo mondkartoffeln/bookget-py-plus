@@ -1,4 +1,5 @@
 """aiohttp application factory for bookget server."""
+import asyncio
 import logging
 from pathlib import Path
 
@@ -33,6 +34,7 @@ def create_app(config: Config, static_dir: Path | None = None) -> web.Applicatio
     app["event_bus"] = bus
     app["task_manager"] = task_manager
     app["config"] = config
+    app["shutdown_event"] = asyncio.Event()
 
     # Register API routes
     setup_routes(app)
@@ -67,7 +69,10 @@ async def run_server(
 ):
     """Start the aiohttp server."""
     app = create_app(config, static_dir)
-    runner = web.AppRunner(app)
+    # A browser keeps SSE/HTTP connections open. The default 60-second
+    # shutdown grace period makes "退出界面服务" leave the exe running for a
+    # minute after its port has closed. One second is plenty for local writes.
+    runner = web.AppRunner(app, shutdown_timeout=1.0)
     await runner.setup()
     site = web.TCPSite(runner, host, port)
     await site.start()

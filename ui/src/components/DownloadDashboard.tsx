@@ -17,16 +17,14 @@ export interface DownloadDashboardProps {
   showUrlInput?: boolean;
   /** Callback when cancel is requested */
   onCancelTask?: (taskId: string) => void;
-  /**
-   * Put a URL into the input from outside (e.g. a search result). Change
-   * `key` to set the same URL again.
-   */
+  /** Put a URL into the input from outside (e.g. a search result). Change key to set it again. */
   presetUrl?: { url: string; key: number };
 }
 
 /**
- * Top-level dashboard component combining URL input, manifest tree, and task list.
- * Use this as the main entry point for the download management UI.
+ * Main download workflow: enter a catalogue URL, discover its manifest, then
+ * choose whole-book or individual volumes to download. All network work stays
+ * in the local Python backend; the browser only talks to 127.0.0.1.
  */
 export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
   transport,
@@ -37,7 +35,7 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
   presetUrl,
 }) => {
   const {
-    manifests, activeDownloads, loading,
+    manifests, activeDownloads, taskStates, loading,
     discover, startDownload, cancelDownload, expandNode, deleteNodes, setManifest,
   } = useDownloadManager(transport);
 
@@ -55,23 +53,23 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
   }, [presetUrl]);
 
   const handleDiscover = useCallback(async () => {
-    if (!url.trim()) return;
+    const trimmed = url.trim();
+    if (!trimmed) {
+      setError('请先粘贴馆藏地址或 IIIF 清单地址。');
+      return;
+    }
     setError(null);
-
     try {
-      // Check URL support
-      const check = await transport.checkUrl(url);
+      const check = await transport.checkUrl(trimmed);
       if (!check.supported) {
-        setError('不支持此网址');
+        setSiteInfo(null);
+        setError('暂时没有适配这个网址。可换成馆藏详情页或 IIIF manifest 地址再试。');
         return;
       }
       setSiteInfo(check.site ?? null);
-
-      // Discover structure
-      const manifest = await discover({ url, outputDir, depth: 1 });
-      const taskId = manifest.book_id || url;
-      setManifest(taskId, manifest);
-      setCurrentTaskId(taskId);
+      const manifest = await discover({ url: trimmed, outputDir, depth: 1 });
+      setManifest(manifest.book_id || trimmed, manifest);
+      setCurrentTaskId(manifest.book_id || trimmed);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -82,33 +80,17 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
 
   const handleDownloadSelected = useCallback((nodeIds: string[], concurrency: number) => {
     if (!currentTaskId) return;
-    startDownload({
-      taskId: currentTaskId,
-      url,
-      outputDir,
-      nodeIds,
-      concurrency,
-    });
+    startDownload({ taskId: currentTaskId, url, outputDir, nodeIds, concurrency });
   }, [currentTaskId, url, outputDir, startDownload]);
 
   const handleDownloadAll = useCallback((concurrency: number) => {
     if (!currentTaskId) return;
-    startDownload({
-      taskId: currentTaskId,
-      url,
-      outputDir,
-      concurrency,
-    });
+    startDownload({ taskId: currentTaskId, url, outputDir, concurrency });
   }, [currentTaskId, url, outputDir, startDownload]);
 
   const handleExpandNode = useCallback((nodeId: string) => {
     if (!currentTaskId) return;
-    expandNode({
-      taskId: currentTaskId,
-      url,
-      outputDir,
-      nodeId,
-    });
+    expandNode({ taskId: currentTaskId, url, outputDir, nodeId });
   }, [currentTaskId, url, outputDir, expandNode]);
 
   const handleCancelDownload = useCallback(() => {
@@ -122,100 +104,106 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
     deleteNodes({ taskId: currentTaskId, nodeIds, outputDir });
   }, [currentTaskId, outputDir, deleteNodes]);
 
-  // Build task list from active downloads
   const tasks: TaskCardProps[] = externalTasks ?? Object.entries(manifests)
-    .filter(([id]) => activeDownloads.has(id))
-    .map(([id, m]) => ({
-      id,
-      name: m.title || id,
-      progress: m.progress?.percent ?? 0,
-      status: 'downloading' as const,
-      message: `${m.progress?.completed ?? 0}/${m.progress?.total ?? 0}`,
-    }));
+    .filter(([id]) => taskStates[id] || activeDownloads.has(id))
+    .map(([id, m]) => {
+      const state = taskStates[id];
+      const completed = state?.completed ?? m.progress?.completed ?? 0;
+      const total = state?.total ?? m.progress?.total ?? 0;
+      return {
+        id,
+        name: m.title || id,
+        progress: state?.status === 'completed' ? 100 : (state?.percent ?? m.progress?.percent ?? 0),
+        status: state?.status ?? 'downloading',
+        message: state?.message ?? `${completed}/${total}`,
+      };
+    });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 8 }}>
-      {/* URL Input */}
+    <div className="download-view">
+      <section className="hero-block">
+        <p className="hero-eyebrow">古籍数字资源 · 本机下载</p>
+        <h2 className="hero-title">从馆藏地址开始。</h2>
+        <p className="hero-copy">粘贴馆藏详情页、IIIF manifest 或 e-rara 的 zoom 页面，识别书目后选择下载内容。原图只保存在这台电脑上。</p>
+      </section>
+
       {showUrlInput && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              type="text"
-              value={url}
-              onChange={e => setUrl(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleDiscover(); }}
-              placeholder="输入古籍网址..."
-              style={{
-                flex: 1,
-                padding: '6px 10px',
-                background: 'var(--bdm-bg)',
-                color: 'var(--bdm-text)',
-                border: '1px solid var(--bdm-card-border)',
-                borderRadius: 'var(--bdm-border-radius)',
-                fontSize: 'var(--bdm-font-size)',
-                fontFamily: 'var(--bdm-font-family)',
-              }}
-            />
-            <button className="bdm-btn" onClick={handleDiscover} disabled={loading || !url.trim()}>
-              {loading ? '发现中...' : '发现结构'}
-            </button>
+        <section className="panel source-card">
+          <div className="field-group">
+            <label className="field-label" htmlFor="bookget-url">馆藏地址 / IIIF manifest</label>
+            <div className="url-row">
+              <input
+                id="bookget-url"
+                className="text-input url-input"
+                type="text"
+                value={url}
+                onChange={e => { setUrl(e.target.value); if (error) setError(null); }}
+                onKeyDown={e => { if (e.key === 'Enter') handleDiscover(); }}
+                placeholder="例如 https://www.e-rara.ch/id/22444847"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <button className="btn btn-primary" onClick={handleDiscover} disabled={loading || !url.trim()}>
+                {loading ? '正在识别…' : '识别这本书'}
+              </button>
+            </div>
+            <p className="field-hint">支持 46 个站点，自动识别馆藏页、IIIF 清单和 e-rara zoom 单页。</p>
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 'var(--bdm-font-size-sm)', color: 'var(--bdm-text-dim)' }}>
-              输出目录:
-            </label>
+
+          <div className="field-group compact">
+            <label className="field-label" htmlFor="bookget-output">保存到</label>
             <input
+              id="bookget-output"
+              className="text-input path-input"
               type="text"
               value={outputDir}
               onChange={e => setOutputDir(e.target.value)}
-              style={{
-                flex: 1,
-                padding: '4px 8px',
-                background: 'var(--bdm-bg)',
-                color: 'var(--bdm-text)',
-                border: '1px solid var(--bdm-card-border)',
-                borderRadius: 'var(--bdm-border-radius)',
-                fontSize: 'var(--bdm-font-size-sm)',
-                fontFamily: 'var(--bdm-font-family)',
-              }}
+              spellCheck={false}
             />
           </div>
 
           {siteInfo && (
-            <div style={{ fontSize: 'var(--bdm-font-size-sm)', color: 'var(--bdm-text-dim)' }}>
-              来源: {siteInfo.site_name}
-              {siteInfo.supports_text && ' · 文字'}
-              {siteInfo.supports_images && ' · 图片'}
+            <div className="source-site-row">
+              <span className="source-site">已识别来源：<strong>{siteInfo.site_name}</strong></span>
+              <span className="feature-chip">图片</span>
+              {siteInfo.supports_text && <span className="feature-chip">文字</span>}
             </div>
           )}
 
           {error && (
-            <div style={{ fontSize: 'var(--bdm-font-size-sm)', color: 'var(--bdm-error)' }}>
-              {error}
+            <div className="source-error" role="alert">
+              <strong>没有识别成功</strong>
+              <span>{error}</span>
             </div>
           )}
-        </div>
+        </section>
       )}
 
-      {/* Manifest Tree */}
-      {currentManifest && (
-        <ManifestTree
-          manifest={currentManifest}
-          isDownloading={isCurrentDownloading}
-          onDownloadSelected={handleDownloadSelected}
-          onDownloadAll={handleDownloadAll}
-          onExpandNode={handleExpandNode}
-          onCancelDownload={handleCancelDownload}
-          onDeleteNodes={handleDeleteNodes}
-        />
-      )}
-
-      {/* Task List */}
       {tasks.length > 0 && (
-        <TaskList
-          tasks={tasks}
-          onCancel={onCancelTask ?? cancelDownload}
-        />
+        <section className="task-block">
+          <TaskList tasks={tasks} onCancel={onCancelTask ?? cancelDownload} />
+        </section>
+      )}
+
+      {currentManifest && (
+        <section className="panel manifest-card">
+          <div className="manifest-heading">
+            <div className="manifest-heading-copy">
+              <span className="eyebrow">{siteInfo?.site_name || currentManifest.source_site || '已识别'}</span>
+              <h2>{currentManifest.title || currentManifest.book_id}</h2>
+            </div>
+            <span className="status-pill">已识别</span>
+          </div>
+          <ManifestTree
+            manifest={currentManifest}
+            isDownloading={isCurrentDownloading}
+            onDownloadSelected={handleDownloadSelected}
+            onDownloadAll={handleDownloadAll}
+            onExpandNode={handleExpandNode}
+            onCancelDownload={handleCancelDownload}
+            onDeleteNodes={handleDeleteNodes}
+          />
+        </section>
       )}
     </div>
   );

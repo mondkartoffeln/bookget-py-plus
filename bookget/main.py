@@ -755,10 +755,15 @@ async def cmd_serve(args, config: Config):
     print(f"  bookget server running at {url}")
     print("  Press Ctrl+C to stop.\n")
 
+    shutdown_event = None
+    if getattr(runner, "app", None) is not None:
+        shutdown_event = runner.app.get("shutdown_event")
     try:
         # Keep running until interrupted
         while True:
-            await asyncio.sleep(3600)
+            if shutdown_event is not None and shutdown_event.is_set():
+                break
+            await asyncio.sleep(0.25)
     except (KeyboardInterrupt, asyncio.CancelledError):
         pass
     finally:
@@ -832,6 +837,11 @@ async def _interactive_mode():
 
         setup_logger(debug=False)
         config = Config.from_env()
+        if not os.environ.get("GUJI_OUTPUT_DIR"):
+            # Launched from a desktop shortcut, the windowed app should keep
+            # its library in the user's Downloads folder rather than beside
+            # the installed executable.
+            config.storage.output_root = Path.home() / "Downloads" / "bookget"
         config.ensure_dirs()
         await cmd_serve(_FakeArgs(), config)
         return

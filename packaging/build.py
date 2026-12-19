@@ -8,6 +8,7 @@ Usage:
     python packaging/build.py          # build both
     python packaging/build.py cli      # bookget-cli only
     python packaging/build.py ui       # bookget-ui only (builds frontend first)
+    python packaging/build.py setup    # installer from built ui + cli
 """
 import subprocess
 import sys
@@ -65,6 +66,19 @@ def build_ui() -> None:
     print(f"  Output: {DIST / name}")
 
 
+def build_setup() -> None:
+    name = f"BookgetPYPlus-Setup{EXE_SUFFIX}"
+    print(f"\n-- Building {name} --")
+    run([
+        sys.executable, "-m", "PyInstaller",
+        "--distpath", str(DIST),
+        "--workpath", str(ROOT / "build" / "setup"),
+        "--noconfirm",
+        str(PACKAGING / "setup.spec"),
+    ])
+    print(f"  Output: {DIST / name}")
+
+
 def main() -> None:
     target = sys.argv[1] if len(sys.argv) > 1 else "both"
     DIST.mkdir(exist_ok=True)
@@ -73,6 +87,8 @@ def main() -> None:
         build_cli()
     if target in ("ui", "both"):
         build_ui()
+    if target == "setup":
+        build_setup()
 
     print("\nDone.")
     for f in sorted(DIST.glob("bookget*")):

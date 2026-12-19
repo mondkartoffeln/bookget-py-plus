@@ -7,8 +7,18 @@ export interface DownloadManagerState {
   manifests: Record<string, ManifestData>;
   /** Set of currently downloading taskIds */
   activeDownloads: Set<string>;
+  /** Result state for tasks started during this page session. */
+  taskStates: Record<string, TaskState>;
   /** Loading state for async operations */
   loading: boolean;
+}
+
+export interface TaskState {
+  status: 'downloading' | 'completed' | 'error';
+  message?: string;
+  percent?: number;
+  completed?: number;
+  total?: number;
 }
 
 export interface DownloadManagerActions {
@@ -29,6 +39,7 @@ export function useDownloadManager(
 ): DownloadManagerState & DownloadManagerActions {
   const [manifests, setManifests] = useState<Record<string, ManifestData>>({});
   const [activeDownloads, setActiveDownloads] = useState<Set<string>>(new Set());
+  const [taskStates, setTaskStates] = useState<Record<string, TaskState>>({});
   const [loading, setLoading] = useState(false);
   const transportRef = useRef(transport);
   transportRef.current = transport;
@@ -45,7 +56,17 @@ export function useDownloadManager(
           break;
         }
         case 'progress': {
-          // Update active downloads set
+          const n = (key: string) => Number(event.data[key] ?? 0) || 0;
+          setTaskStates(prev => ({
+            ...prev,
+            [event.taskId]: {
+              ...prev[event.taskId],
+              status: 'downloading',
+              percent: n('percent'),
+              completed: n('completed'),
+              total: n('total'),
+            },
+          }));
           setActiveDownloads(prev => {
             if (!prev.has(event.taskId)) {
               const next = new Set(prev);
@@ -57,6 +78,14 @@ export function useDownloadManager(
           break;
         }
         case 'task_completed': {
+          const manifest = event.data.manifest as ManifestData | undefined;
+          if (manifest) {
+            setManifests(prev => ({ ...prev, [event.taskId]: manifest }));
+          }
+          setTaskStates(prev => ({
+            ...prev,
+            [event.taskId]: { ...prev[event.taskId], status: 'completed', percent: 100, message: '已完成' },
+          }));
           setActiveDownloads(prev => {
             const next = new Set(prev);
             next.delete(event.taskId);
@@ -65,6 +94,10 @@ export function useDownloadManager(
           break;
         }
         case 'task_error': {
+          setTaskStates(prev => ({
+            ...prev,
+            [event.taskId]: { ...prev[event.taskId], status: 'error', message: String(event.data.message || '下载没有完成') },
+          }));
           setActiveDownloads(prev => {
             const next = new Set(prev);
             next.delete(event.taskId);
@@ -88,8 +121,24 @@ export function useDownloadManager(
   }, []);
 
   const startDownload = useCallback(async (req: DownloadRequest): Promise<void> => {
+    setTaskStates(prev => ({
+      ...prev,
+      [req.taskId]: { status: 'downloading', percent: 0, completed: 0, total: prev[req.taskId]?.total },
+    }));
     setActiveDownloads(prev => new Set(prev).add(req.taskId));
-    await transportRef.current.startDownload(req);
+    try {
+      await transportRef.current.startDownload(req);
+    } catch (e) {
+      setTaskStates(prev => ({
+        ...prev,
+        [req.taskId]: { ...prev[req.taskId], status: 'error', message: e instanceof Error ? e.message : String(e) },
+      }));
+      setActiveDownloads(prev => {
+        const next = new Set(prev);
+        next.delete(req.taskId);
+        return next;
+      });
+    }
   }, []);
 
   const cancelDownload = useCallback(async (taskId: string): Promise<void> => {
@@ -123,6 +172,7 @@ export function useDownloadManager(
   return {
     manifests,
     activeDownloads,
+    taskStates,
     loading,
     discover,
     startDownload,

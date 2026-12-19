@@ -1,4 +1,5 @@
 """REST API route handlers."""
+import asyncio
 import json
 from aiohttp import web
 
@@ -9,6 +10,7 @@ def setup_routes(app: web.Application):
     app.router.add_get("/api/search", handle_search)
     app.router.add_get("/api/match", handle_match)
     app.router.add_get("/api/config", handle_config)
+    app.router.add_post("/api/shutdown", handle_shutdown)
     app.router.add_get("/api/sites", handle_sites)
     app.router.add_get("/api/sites/check", handle_check_url)
     app.router.add_post("/api/discover", handle_discover)
@@ -92,6 +94,14 @@ async def handle_config(request: web.Request):
     except Exception:
         output_root = str(config.storage.output_root)
     return _json({"defaultOutputDir": output_root})
+
+
+async def handle_shutdown(request: web.Request):
+    """Stop the local UI service after responding; files already downloaded stay put."""
+    event = request.app.get("shutdown_event")
+    if event is not None:
+        asyncio.get_running_loop().call_later(0.2, event.set)
+    return _json({"ok": True})
 
 
 async def handle_sites(request: web.Request):

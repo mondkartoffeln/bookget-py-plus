@@ -111,13 +111,23 @@ bookget fetch --list files.jsonl -o out --via auto
 | Generic IIIF | 任意 IIIF Manifest URL | ✓ |  |  |  |
 ## 安装
 
-### 方式一：下载可执行文件（Python版+：Windows / Ubuntu 命令行）
+### 方式一：Windows 图形版（推荐，一键安装）
 
-前往 [Python版+ Releases](https://github.com/mondkartoffeln/bookget-py-plus/releases) 下载对应平台的文件，无需安装 Python。本分支只构建 Windows 与 Ubuntu 的命令行版：
+前往 [Python版+ Releases](https://github.com/mondkartoffeln/bookget-py-plus/releases) 下载 `BookgetPYPlus-Setup.exe`，双击安装，不需要安装 Python：
+
+1. 安装到当前用户的 `%LOCALAPPDATA%\Programs\BookgetPYPlus`，不用管理员权限。
+2. 自动在桌面和开始菜单创建 **Bookget PY+** 快捷方式。双击快捷方式会启动本地界面并自动用默认浏览器打开 `http://127.0.0.1:8765/`。
+3. 需要放到任务栏时，右键桌面上的「Bookget PY+」快捷方式，选择“固定到任务栏”。Windows 不允许安装器静默代固定。
+4. 界面左侧底部有“退出界面服务”。它只停止本机服务，不删除已下载的文件；之后再次双击快捷方式即可重新打开。
+
+Windows 图形版默认保存到 `%USERPROFILE%\Downloads\bookget`；如设置了 `GUJI_OUTPUT_DIR` 则以它为准。界面中也可以修改本次保存目录。
+
+其他成品：
 
 | 文件 | 说明 |
 |------|------|
-| `bookget-cli-windows.exe` | Windows 命令行工具，双击运行 |
+| `bookget-ui-windows.exe` | Windows 图形界面（不安装，直接双击使用；仍推荐用 Setup 获取快捷方式） |
+| `bookget-cli-windows.exe` | Windows 命令行工具 |
 | `bookget-cli-linux` | Ubuntu 命令行工具 |
 
 下载后可先跑一次自检，确认这份可执行文件依赖齐全：
@@ -131,7 +141,7 @@ bookget-cli selftest
 > 请改用下面的 pip 方式并执行 `playwright install chromium`。其余站点
 > 不受影响，可执行文件可直接使用。
 
-Ubuntu 首次运行如无执行权限：`chmod +x bookget-cli-linux`。图形界面（`bookget-ui`）属于上游其他构建，不在 Python版+ 这一版范围内。
+Ubuntu 首次运行如无执行权限：`chmod +x bookget-cli-linux`。
 
 ### 方式二：从本分支源码安装
 
@@ -152,11 +162,12 @@ playwright install chromium
 
 ### 图形界面（bookget-ui）
 
-双击运行 `bookget-ui`，自动打开浏览器，在网页中操作即可。
+双击桌面上的 **Bookget PY+**（或直接运行 `bookget-ui.exe` / `bookget-ui-windows.exe`），会自动打开默认浏览器。窗口只监听 `127.0.0.1` 的 8765 端口，不上传数据。
 
-- 「下载」页：贴入古籍网址 → 发现结构 → 勾选卷册下载
-- 「搜索书目」页：在 CText、识典古籍、维基文库、维基共享资源、台北故宫 Open Data 里按关键词搜索，
-  或按书名 + 作者精确匹配；点「下载这本」把链接带到下载页
+- 「新下载」页：贴入馆藏地址 / IIIF 清单 / e-rara zoom 页 → **识别这本书** → 查看书目与卷册树 → 下载所选或全部。任务卡显示进度、完成或错误；界面不会再让任务完成后立刻消失。
+- 「搜索书目」页：在接入搜索的馆藏目录里按关键词搜索，或按书名 + 作者精确匹配；点「下载这本」把链接带到下载页。
+- 新界面采用暖白底色、左侧导航、清晰的中文表单和状态卡。已下载/发现/下载中/失败节点用统一状态胶囊显示。
+- **图形界面负责发现和逐节点下载；无损 PDF 合成与章级 TSV 仍用 CLI 命令**（`bookget download --pdf`、`bookget pdf`、`bookget outline`）。发现阶段为 e-rara 保存的 raw/structure 文件可继续离线用于 `bookget pdf`。
 
 或通过命令行启动：
 
@@ -333,6 +344,7 @@ python packaging/build.py
 # 或只构建其中一个
 python packaging/build.py cli   # 只构建 bookget-cli
 python packaging/build.py ui    # 只构建 bookget-ui（会自动构建前端）
+python packaging/build.py setup # 前置：已有 dist/bookget-ui.exe 与 bookget-cli.exe；构建 Windows 安装器
 ```
 
 构建产物在 `dist/` 目录下。

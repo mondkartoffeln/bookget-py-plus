@@ -35,6 +35,18 @@ class ResourceManager:
         self.image_downloader = ImageDownloader(self.config.download)
         self.text_downloader = TextDownloader(self.config.download)
 
+    async def _resolve_book_id(self, adapter, url: str) -> str:
+        """Resolve page-only entry URLs (for example e-rara zoom) consistently.
+
+        Discovery, metadata, expansion and both download paths must agree on
+        the same whole-book ID; otherwise the GUI would create a folder named
+        after a page ID while the CLI created one named after the book.
+        """
+        book_id = adapter.extract_book_id(url)
+        if callable(getattr(type(adapter), "resolve_book_id", None)):
+            book_id = await adapter.resolve_book_id(url, book_id)
+        return book_id
+
     async def download(
         self,
         url: str,
@@ -73,13 +85,7 @@ class ResourceManager:
                 logger.warning(f"{adapter.site_id}: option {key!r} not supported, ignored")
 
         try:
-            # Extract book ID
-            book_id = adapter.extract_book_id(url)
-            # Some entry URLs (e.g. e-rara zoom pages) only carry a page ID in
-            # the URL.  The adapter may resolve the real whole-book ID from the
-            # page before the task/output directory is created.
-            if callable(getattr(type(adapter), "resolve_book_id", None)):
-                book_id = await adapter.resolve_book_id(url, book_id)
+            book_id = await self._resolve_book_id(adapter, url)
             logger.info(f"Downloading: {adapter.site_name} - {book_id}")
 
             # Create download task
@@ -360,7 +366,7 @@ class ResourceManager:
             raise AdapterNotFoundError(url)
 
         try:
-            book_id = adapter.extract_book_id(url)
+            book_id = await self._resolve_book_id(adapter, url)
             metadata = await adapter.get_metadata(book_id, index_id=index_id)
             metadata.source_url = url
             metadata.source_site = adapter.site_id
@@ -456,7 +462,7 @@ class ResourceManager:
             raise AdapterNotFoundError(url)
 
         try:
-            book_id = adapter.extract_book_id(url)
+            book_id = await self._resolve_book_id(adapter, url)
             dest_dir = output_dir or Path(
                 self.storage.get_book_dir(book_id))
             dest_dir.mkdir(parents=True, exist_ok=True)
@@ -483,6 +489,23 @@ class ResourceManager:
                 json.dumps(metadata.to_dict(), ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
+            # Keep the same offline outline inputs for GUI/discover as for the
+            # direct download path, so a later `bookget pdf` can reuse them.
+            if getattr(adapter, "persist_raw_metadata", False) and metadata.raw_metadata:
+                raw_path = dest_dir / f"raw.{adapter.site_id}.json"
+                raw_path.write_text(
+                    json.dumps(metadata.raw_metadata, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+                try:
+                    from bookget.outline import outline_from_manifest, save_structure
+                    from bookget.outline.store import is_iiif_manifest_like
+
+                    if is_iiif_manifest_like(metadata.raw_metadata):
+                        outline = outline_from_manifest(metadata.raw_metadata, metadata.title)
+                        save_structure(dest_dir, outline)
+                except Exception as exc:
+                    logger.warning(f"无法保存自动目录 structure.json: {exc}")
 
             # Merge download statuses from old manifest
             if existing:
@@ -511,7 +534,7 @@ class ResourceManager:
             raise AdapterNotFoundError(url)
 
         try:
-            book_id = adapter.extract_book_id(url)
+            book_id = await self._resolve_book_id(adapter, url)
             manifest_path = output_dir / self.MANIFEST_FILENAME
             manifest = DownloadManifest.load(manifest_path)
             if not manifest:
@@ -630,7 +653,7 @@ class ResourceManager:
             raise AdapterNotFoundError(url)
 
         try:
-            book_id = adapter.extract_book_id(url)
+            book_id = await self._resolve_book_id(adapter, url)
             dest_dir = output_dir or Path(
                 self.storage.get_book_dir(book_id))
             dest_dir.mkdir(parents=True, exist_ok=True)

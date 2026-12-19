@@ -220,3 +220,30 @@ async def test_zoom_entry_resolves_publication_id_before_task_and_output_dir(tmp
         assert adapter._zoom_relation.book_id == "22444847"
         assert "publicationID" in adapter._zoom_relation.evidence
         assert (Path(task.output_dir) / "structure.json").exists()
+
+
+@pytest.mark.asyncio
+async def test_zoom_entry_resolves_in_discover_and_saves_outline_inputs(tmp_path, monkeypatch):
+    """The GUI uses discover/incremental; zoom must resolve there too."""
+    async with _FakeERara() as server:
+        config = _config()
+        adapter = _adapter_for(server, config)
+        monkeypatch.setattr(
+            rm_module, "get_adapter",
+            lambda url, cfg=None, _adapter=adapter: _adapter,
+        )
+        manager = ResourceManager(config)
+        book_dir = tmp_path / "discovered"
+        try:
+            manifest = await manager.discover(
+                server.base + "/sbs/content/zoom/22444848",
+                output_dir=book_dir,
+                depth=1,
+            )
+        finally:
+            await manager.close()
+        assert manifest.book_id == "22444847"
+        assert (book_dir / "raw.erara.json").exists()
+        structure = load_structure(book_dir)
+        assert structure is not None
+        assert [node.title for node in structure.nodes] == ["Liber primus", "Liber secundus"]
