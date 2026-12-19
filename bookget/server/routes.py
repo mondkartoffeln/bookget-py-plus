@@ -6,7 +6,9 @@ from aiohttp import web
 
 from .sse import sse_stream
 from .folders import create_folder, list_folders
+from .library import open_library_item, scan_library
 from ..config import save_user_storage_root, user_config_path
+from .. import __version__
 
 
 def setup_routes(app: web.Application):
@@ -16,6 +18,8 @@ def setup_routes(app: web.Application):
     app.router.add_post("/api/config", handle_save_config)
     app.router.add_get("/api/folders", handle_list_folders)
     app.router.add_post("/api/folders/create", handle_create_folder)
+    app.router.add_get("/api/library", handle_library)
+    app.router.add_post("/api/library/open", handle_library_open)
     app.router.add_post("/api/shutdown", handle_shutdown)
     app.router.add_get("/api/sites", handle_sites)
     app.router.add_get("/api/sites/check", handle_check_url)
@@ -103,6 +107,7 @@ async def handle_config(request: web.Request):
         "defaultOutputDir": output_root,
         "envOverride": bool(os.environ.get("GUJI_OUTPUT_DIR")),
         "configPath": str(user_config_path()),
+        "version": __version__,
     })
 
 
@@ -152,6 +157,25 @@ async def handle_create_folder(request: web.Request):
         return _err(str(exc))
     except OSError as exc:
         return _err(f"新建文件夹失败：{exc}", 500)
+
+
+async def handle_library(request: web.Request):
+    root = request.app["config"].storage.output_root
+    return _json(scan_library(root))
+
+
+async def handle_library_open(request: web.Request):
+    body = await _body(request)
+    root = request.app["config"].storage.output_root
+    try:
+        open_library_item(root, str(body.get("name") or ""))
+        return _json({"ok": True})
+    except ValueError as exc:
+        return _err(str(exc))
+    except FileNotFoundError as exc:
+        return _err(str(exc), 404)
+    except OSError as exc:
+        return _err(f"无法打开目录：{exc}", 500)
 
 
 async def handle_shutdown(request: web.Request):

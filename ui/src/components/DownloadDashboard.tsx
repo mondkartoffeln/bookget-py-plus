@@ -19,6 +19,8 @@ export interface DownloadDashboardProps {
   onCancelTask?: (taskId: string) => void;
   /** Put a URL into the input from outside (e.g. a search result). Change key to set it again. */
   presetUrl?: { url: string; key: number };
+  /** Number of tasks currently shown in the download-task list (for the sidebar badge). */
+  onTaskCountChange?: (count: number) => void;
 }
 
 /**
@@ -33,6 +35,7 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
   showUrlInput = true,
   onCancelTask,
   presetUrl,
+  onTaskCountChange,
 }) => {
   const {
     manifests, activeDownloads, taskStates, loading,
@@ -174,77 +177,73 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
       };
     });
 
+  useEffect(() => {
+    onTaskCountChange?.(tasks.length);
+  }, [tasks.length, onTaskCountChange]);
+
   return (
     <div className="download-view">
-      <section className="hero-block">
-        <p className="hero-eyebrow">古籍数字资源 · 本机下载</p>
-        <h2 className="hero-title">从馆藏地址开始。</h2>
-        <p className="hero-copy">粘贴馆藏详情页、IIIF manifest 或 e-rara 的 zoom 页面，识别书目后选择下载内容。原图只保存在这台电脑上。</p>
-      </section>
+      <div className="hero">
+        <div className="eyebrow"><span />本地古籍下载</div>
+        <h1>把馆藏页面，<span>收进书库。</span></h1>
+      </div>
 
       {showUrlInput && (
-        <section className="panel source-card">
-          <div className="field-group">
-            <label className="field-label" htmlFor="bookget-url">馆藏地址 / IIIF manifest</label>
-            <div className="url-row">
-              <input
-                id="bookget-url"
-                className="text-input url-input"
-                type="text"
-                value={url}
-                onChange={e => {
-                  setUrl(e.target.value);
-                  setCurrentTaskId(null);
-                  setCurrentBookDir(null);
-                  if (error) setError(null);
-                }}
-                onKeyDown={e => { if (e.key === 'Enter') handleDiscover(); }}
-                placeholder="例如 https://www.e-rara.ch/id/22444847"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <button className="btn btn-primary" onClick={handleDiscover} disabled={loading || !url.trim()}>
-                {loading ? '正在识别…' : '识别这本书'}
+        <>
+          <form className={`composer${error ? ' has-error' : ''}`}
+                onSubmit={(event) => { event.preventDefault(); void handleDiscover(); }}>
+            <label className="sr-only" htmlFor="urlInput">馆藏页面或 IIIF 清单地址</label>
+            <textarea
+              id="urlInput"
+              name="url"
+              rows={2}
+              spellCheck={false}
+              value={url}
+              placeholder="粘贴馆藏页面或 IIIF 清单地址…"
+              aria-describedby="formError"
+              onChange={e => {
+                setUrl(e.target.value);
+                setCurrentTaskId(null);
+                setCurrentBookDir(null);
+                setSiteInfo(null);
+                if (error) setError(null);
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void handleDiscover();
+                }
+              }}
+            />
+            <div className="composer-bottom">
+              <div className="composer-options">
+                <label className="name-field">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v13l-5-2.6-5 2.6-3.5-1.8V6.5A2.5 2.5 0 0 1 6.5 4Z" /></svg>
+                  <span className="sr-only">书名</span>
+                  <input
+                    id="bookget-folder-name"
+                    name="name"
+                    type="text"
+                    maxLength={120}
+                    value={folderName}
+                    onChange={e => {
+                      setFolderName(e.target.value);
+                      setCurrentTaskId(null);
+                      setCurrentBookDir(null);
+                    }}
+                    placeholder="书名（可选）"
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </label>
+              </div>
+              <button className="primary-button" type="submit" disabled={loading || !url.trim()}>
+                <span>{loading ? '正在识别…' : '识别这本书'}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5.5-5.5M19 12l-5.5 5.5" /></svg>
               </button>
             </div>
-            <p className="field-hint">支持 46 个站点，自动识别馆藏页、IIIF 清单和 e-rara zoom 单页。</p>
-          </div>
-
-          <div className="destination-grid">
-            <div className="field-group">
-              <label className="field-label" htmlFor="bookget-folder-name">文件夹名（可选）</label>
-              <input
-                id="bookget-folder-name"
-                className="text-input"
-                type="text"
-                value={folderName}
-                onChange={e => {
-                  setFolderName(e.target.value);
-                  setCurrentTaskId(null);
-                  setCurrentBookDir(null);
-                }}
-                placeholder="留空使用书名"
-                spellCheck={false}
-              />
-            </div>
-            <div className="field-group">
-              <label className="field-label" htmlFor="bookget-output">下载根目录</label>
-              <input
-                id="bookget-output"
-                className="text-input path-input"
-                type="text"
-                value={outputDir}
-                onChange={e => {
-                  setOutputDir(e.target.value);
-                  setCurrentTaskId(null);
-                  setCurrentBookDir(null);
-                }}
-                spellCheck={false}
-              />
-            </div>
-          </div>
-          <p className="field-hint">识别后会按 Go版+ 的命名规则在根目录下为这套书建立独立文件夹；留空用书名，非法字符替换为 _，重名自动加 -02、-03。</p>
-
+            {error && <div className="composer-error" id="formError" role="alert">{error}</div>}
+          </form>
           {siteInfo && (
             <div className="source-site-row">
               <span className="source-site">已识别来源：<strong>{siteInfo.site_name}</strong></span>
@@ -252,21 +251,10 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
               {siteInfo.supports_text && <span className="feature-chip">文字</span>}
             </div>
           )}
-
-          {error && (
-            <div className="source-error" role="alert">
-              <strong>没有识别成功</strong>
-              <span>{error}</span>
-            </div>
-          )}
-        </section>
+        </>
       )}
 
-      {tasks.length > 0 && (
-        <section className="task-block">
-          <TaskList tasks={tasks} onCancel={onCancelTask ?? cancelDownload} />
-        </section>
-      )}
+      <TaskList tasks={tasks} onCancel={onCancelTask ?? cancelDownload} />
 
       {currentManifest && (
         <section className="panel manifest-card">
@@ -276,7 +264,7 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
               <h2>{currentManifest.title || currentManifest.book_id}</h2>
               {currentBookDir && <div className="book-folder-path" title={currentBookDir}>保存到：{currentBookDir}</div>}
             </div>
-            <span className="status-pill">已识别</span>
+            <span className="status-pill status-completed">已识别</span>
           </div>
           <div className="oneclick-bar">
             <div className="oneclick-copy">
