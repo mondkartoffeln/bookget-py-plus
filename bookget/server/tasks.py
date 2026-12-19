@@ -364,8 +364,10 @@ class TaskManager:
                             handle.write(outline_tsv)
                         tsv_path = path
                     from ..pdf import build_book_pdf
+                    from ..pdf.naming import pdf_output_path
                     pdf_path = await asyncio.to_thread(
-                        build_book_pdf, Path(output_dir), outline_tsv=tsv_path)
+                        build_book_pdf, Path(output_dir),
+                        out_path=pdf_output_path(Path(output_dir)), outline_tsv=tsv_path)
                 finally:
                     if tsv_path:
                         Path(tsv_path).unlink(missing_ok=True)

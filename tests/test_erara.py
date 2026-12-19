@@ -276,6 +276,7 @@ async def test_gui_one_click_downloads_and_builds_pdf_with_manual_tsv(tmp_path, 
         assert info.status == "completed", info.error
         pdfs = list((book_dir / "pdf").glob("*.pdf"))
         assert len(pdfs) == 1
+        assert pdfs[0].name == "1543.oneclick.Testbuch.pdf"
         with pymupdf.open(pdfs[0]) as doc:
             toc = doc.get_toc(simple=True)
         assert [1, "Liber primus", 1] in toc

@@ -281,7 +281,7 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
           <div className="oneclick-bar">
             <div className="oneclick-copy">
               <strong>一步生成归档 PDF</strong>
-              <span>下载全书原图，自动取 IIIF 卷级目录并无损合成 PDF。可附加章级 TSV，用完后自动校验。</span>
+              <span>下载全书原图，自动取 IIIF 卷级目录并无损合成 PDF。PDF 存为 年份.文件夹名.主标题；可附加章级 TSV，用完后自动校验。</span>
             </div>
             <div className="oneclick-actions">
               <label className="tsv-pick" title={outlineName || '选择 id / parent / title / start_canvas 四列 TSV'}>
