@@ -45,6 +45,8 @@ const ICONS: Record<string, string[]> = {
   arrow: ['M5 12h14m0 0-5-5m5 5-5 5'],
   shield: ['M12 3 4 6v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V6l-8-3Z', 'm8.5 12 2.3 2.3 4.7-4.7'],
   search: ['M21 21l-4.35-4.35', 'M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z'],
+  image: ['M4 5h16v14H4z', 'm8 15 2.7-3 2.1 2.1 1.5-1.6L18 15', 'M8.5 9.5h.01'],
+  file: ['M6 3h8l4 4v14H6z', 'M14 3v4h4'],
 };
 
 const Icon: React.FC<{ name: string; className?: string }> = ({ name, className }) => (
@@ -87,11 +89,6 @@ function relativeTime(value: string): string {
   return new Date(value).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
 }
 
-function firstGlyph(text: string): string {
-  const trimmed = String(text || '书').trim();
-  return Array.from(trimmed)[0]?.toUpperCase() || '书';
-}
-
 function toneFor(text: string): string {
   let hash = 0;
   for (const char of String(text || '')) hash = (hash * 31 + char.charCodeAt(0)) % 9973;
@@ -103,6 +100,29 @@ function basename(path: string): string {
   const parts = String(path).split(/[\\/]+/).filter(Boolean);
   return parts.length ? parts[parts.length - 1] : path;
 }
+
+type LibraryGlyphKind = 'folder' | 'pdf' | 'image' | 'file';
+
+function libraryGlyphKind(book: LibraryBook): LibraryGlyphKind {
+  if (book.kind === 'folder') return 'folder';
+  const ext = book.name.toLowerCase().split('.').pop() || '';
+  if (ext === 'pdf') return 'pdf';
+  if (['jpg', 'jpeg', 'png', 'gif', 'tif', 'tiff', 'webp'].includes(ext)) return 'image';
+  return 'file';
+}
+
+const LibraryGlyph: React.FC<{ kind: LibraryGlyphKind }> = ({ kind }) => {
+  if (kind === 'folder') return <Icon name="folder" className="library-glyph" />;
+  if (kind === 'image') return <Icon name="image" className="library-glyph" />;
+  if (kind === 'file') return <Icon name="file" className="library-glyph" />;
+  return (
+    <svg className="library-glyph" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 2.7h7.4L18.5 8v13.3H6z" />
+      <path d="M13 2.7V8h5.5" />
+      <text x="12.2" y="17" textAnchor="middle">PDF</text>
+    </svg>
+  );
+};
 
 export const App: React.FC = () => {
   const [view, setView] = React.useState<View>('download');
@@ -401,25 +421,27 @@ export const App: React.FC = () => {
                         </div>
                       ) : library.books.map((book) => {
                         const isFolder = book.kind === 'folder';
+                        const glyphKind = libraryGlyphKind(book);
+                        const typeLabel = glyphKind === 'folder' ? '文件夹' : glyphKind === 'pdf' ? 'PDF' : glyphKind === 'image' ? '图片' : '文件';
                         const busy = openingBook === book.name;
-                        const openItem = () => void openLibraryItem(book.name);
+                        const openItem = () => { if (!busy) void openLibraryItem(book.name); };
                         return (
                           <article key={book.name}
-                                   className={`book-card${isFolder ? ' is-openable' : ''}${busy ? ' is-opening' : ''}`}
-                                   role={isFolder ? 'button' : undefined}
-                                   tabIndex={isFolder ? 0 : undefined}
-                                   aria-label={isFolder ? `打开文件夹 ${book.name}` : undefined}
+                                   className={`book-card is-openable${busy ? ' is-opening' : ''}`}
+                                   role="button"
+                                   tabIndex={0}
+                                   aria-label={`${isFolder ? '打开文件夹' : '打开文件'} ${book.name}`}
                                    aria-busy={busy ? 'true' : undefined}
-                                   onClick={isFolder ? openItem : undefined}
-                                   onKeyDown={isFolder ? (event) => {
+                                   onClick={openItem}
+                                   onKeyDown={(event) => {
                                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
                                        event.preventDefault();
                                        openItem();
                                      }
-                                   } : undefined}>
+                                   }}>
                             <div className={`book-cover ${toneFor(book.name)}`}>
-                              <span className="book-type">{isFolder ? '文件夹' : '文件'}</span>
-                              <span className="book-glyph">{firstGlyph(book.name)}</span>
+                              <span className="book-type">{typeLabel}</span>
+                              <span className="book-glyph"><LibraryGlyph kind={glyphKind} /></span>
                             </div>
                             <div className="book-body">
                               <h3 className="book-name" title={book.name}>{book.name}</h3>
@@ -428,13 +450,9 @@ export const App: React.FC = () => {
                                 <span>·</span><span>{formatBytes(book.size)}</span>
                                 <span>·</span><span>{relativeTime(book.modTime)}</span>
                               </div>
-                              {isFolder ? (
-                                <span className="book-open">单击打开文件夹<Icon name="arrow" /></span>
-                              ) : (
-                                <button className="book-open" type="button" onClick={openItem}>
-                                  用默认应用打开<Icon name="arrow" />
-                                </button>
-                              )}
+                              <span className="book-open">
+                                {isFolder ? '单击打开文件夹' : '用默认应用打开'}<Icon name="arrow" />
+                              </span>
                             </div>
                           </article>
                         );

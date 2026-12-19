@@ -137,6 +137,9 @@ button:disabled { cursor: default; }
 .eyebrow { display: block; margin-bottom: 5px; color: #8d96a6; font-size: 10.5px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
 .manifest-heading h2 { margin: 0; color: #252a32; font-size: 18px; font-weight: 680; line-height: 1.4; letter-spacing: -.02em; }
 .book-folder-path { margin-top: 7px; color: #5267ca; font: 11px Consolas, "Segoe UI", monospace; overflow-wrap: anywhere; }
+.book-glyph { display: flex; align-items: flex-end; }
+.library-glyph { width: 46px; height: 46px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .86; }
+.library-glyph text { fill: currentColor; stroke: none; font-family: Arial, "Segoe UI", sans-serif; font-size: 5.6px; font-weight: 800; letter-spacing: .05px; }
 .status-pill { flex: none; padding: 5px 10px; border-radius: 999px; background: #ebf8f2; color: #26795d; font-size: 10.5px; font-weight: 700; }
 .oneclick-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #e2e6ee; border-radius: 13px; background: linear-gradient(100deg, #f4f6ff 0%, #fafbff 100%); }
 .oneclick-copy { flex: 1 1 300px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
