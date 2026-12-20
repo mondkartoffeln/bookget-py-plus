@@ -34,14 +34,27 @@ def test_open_library_item_opens_files_directly_and_folders_as_folders(tmp_path,
     folder = tmp_path / "一本书"
     folder.mkdir()
     calls: list[str] = []
+    shown: list[str] = []
     monkeypatch.setattr(library_module.sys, "platform", "win32")
     monkeypatch.setattr(library_module.os, "startfile", lambda path: calls.append(path), raising=False)
+    monkeypatch.setattr(library_module, "_show_explorer_window", shown.append)
     library_module.open_library_item(tmp_path, "书.pdf")
     assert calls == [str(photo)]
+    assert shown == []
     library_module.open_library_item(tmp_path, "一本书")
     assert calls[-1] == str(folder)
+    assert shown[-1] == "一本书"
     library_module.open_library_item(tmp_path)
     assert calls[-1] == str(tmp_path)
+    assert shown[-1] == tmp_path.name
+
+
+def test_explorer_window_title_matches_folder_without_matching_others():
+    assert library_module._explorer_title_matches("古今算學叢書第三", "古今算學叢書第三")
+    assert library_module._explorer_title_matches("古今算學叢書第三 - 文件资源管理器", "古今算學叢書第三")
+    assert library_module._explorer_title_matches("古今算學叢書第三 - File Explorer", "古今算學叢書第三")
+    assert not library_module._explorer_title_matches("另一个文件夹", "古今算學叢書第三")
+    assert not library_module._explorer_title_matches("", "古今算學叢書第三")
 
 
 @pytest.mark.asyncio
