@@ -169,6 +169,27 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const reconnect = React.useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/config');
+      if (!res.ok) return false;
+      const cfg = await res.json().catch(() => ({}));
+      if (cfg?.defaultOutputDir) {
+        setOutputDir(cfg.defaultOutputDir);
+        setDraftDir(cfg.defaultOutputDir);
+      }
+      setEnvOverride(Boolean(cfg?.envOverride));
+      setConfigPath(String(cfg?.configPath || ''));
+      setAppVersion(String(cfg?.version || ''));
+      setStopped(false);
+      setSettingsMessage(null);
+      void loadLibrary();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [loadLibrary]);
+
   React.useEffect(() => {
     if (useMock) {
       setOutputDir('./downloads');
@@ -180,6 +201,10 @@ export const App: React.FC = () => {
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
         if (cancelled) return;
+        if (!cfg) {
+          setStopped(true);
+          return;
+        }
         if (cfg?.defaultOutputDir) {
           setOutputDir(cfg.defaultOutputDir);
           setDraftDir(cfg.defaultOutputDir);
@@ -188,11 +213,20 @@ export const App: React.FC = () => {
         setConfigPath(String(cfg?.configPath || ''));
         setAppVersion(String(cfg?.version || ''));
       })
-      .catch(() => { /* the dashboard shows its loading state */ });
+      .catch(() => { if (!cancelled) setStopped(true); });
     return () => { cancelled = true; };
   }, []);
 
   React.useEffect(() => { void loadLibrary(); }, [outputDir, loadLibrary]);
+
+  React.useEffect(() => {
+    if (!stopped) return undefined;
+    // Do not retry immediately: the shutdown request has just been accepted,
+    // and the local server may still be finishing its cleanup. Otherwise the
+    // first retry can succeed against the dying server and stop the loop.
+    const timer = window.setInterval(() => { void reconnect(); }, 2000);
+    return () => window.clearInterval(timer);
+  }, [stopped, reconnect]);
 
   React.useEffect(() => {
     document.body.classList.toggle('menu-open', menuOpen);
@@ -259,7 +293,7 @@ export const App: React.FC = () => {
   };
 
   const rootName = basename(outputDir || '');
-  const localState = stopped ? '界面服务已退出' : outputDir ? '本地服务已就绪' : '正在连接本地服务';
+  const localState = stopped ? '界面服务暂时离线' : outputDir ? '本地服务已就绪' : '正在连接本地服务';
   const librarySubtitle = !library
     ? (libraryError || '正在读取书库…')
     : library.total
@@ -353,16 +387,16 @@ export const App: React.FC = () => {
           </div>
         </header>
 
+        {stopped && (
+          <div className="offline-banner" role="alert">
+            <span className="offline-mark" aria-hidden="true">!</span>
+            <span><strong>界面服务暂时停止了。</strong> 点击任务栏或桌面上的程序图标即可恢复；这个页面会自动重连。</span>
+            <button type="button" onClick={() => void reconnect()}>立即重试</button>
+          </div>
+        )}
+
         <div className="content-scroll">
-          {stopped ? (
-            <section className="view is-active">
-              <div className="empty-state">
-                <strong>界面服务已退出</strong>
-                <p>可以关闭这个页面。已下载的文件保持不变；再次点击桌面快捷方式即可重新打开。</p>
-              </div>
-            </section>
-          ) : (
-            <>
+          <>
               <section className={`view${view === 'download' ? ' is-active' : ''}`} id="view-download">
                 {outputDir === null ? (
                   <div className="empty-state"><strong>正在连接本地下载服务…</strong></div>
@@ -534,7 +568,9 @@ export const App: React.FC = () => {
                     </div>
                     <div className="settings-actions">
                       <span className="version-label">bookget PY+ · 界面 {appVersion}</span>
-                      <button className="danger-link" type="button" onClick={() => void shutdownService()}>退出界面服务</button>
+                      <button className="danger-link" type="button" disabled={stopped} onClick={() => void shutdownService()}>
+                        {stopped ? '界面服务已退出' : '退出界面服务'}
+                      </button>
                     </div>
                   </section>
                 </div>
@@ -554,8 +590,7 @@ export const App: React.FC = () => {
                 </div>
                 {!useMock && <SearchPanel onPick={pickFromSearch} />}
               </section>
-            </>
-          )}
+          </>
         </div>
       </main>
 
