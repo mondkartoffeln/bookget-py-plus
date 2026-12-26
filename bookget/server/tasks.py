@@ -298,6 +298,25 @@ class TaskManager:
 
     # ── Internal ─────────────────────────────────────────────────────────────
 
+    @staticmethod
+    def _is_pdf_only_site(url: str) -> bool:
+        """Sites that deliver a ready-made PDF instead of page images.
+
+        The one-click archive path builds a lossless PDF from images. Passing
+        a PDF-only adapter's placeholder ``ResourceType.PDF`` through
+        ``ResourceManager.download`` would hand a detail-page URL to the image
+        downloader and leave ``images/`` with no pictures. Those sites must
+        instead use the adapter's custom ``download_node`` via the incremental
+        path (NLC Reader Cloud fetches a short-lived token there; UTokyo
+        Shanben has its own PDF downloader too).
+        """
+        adapter_cls = AdapterRegistry.get_for_url(url)
+        return bool(
+            adapter_cls is not None
+            and getattr(adapter_cls, "supports_pdf", False)
+            and not getattr(adapter_cls, "supports_images", True)
+        )
+
     async def _run_download(
         self,
         task_id: str,
@@ -344,7 +363,7 @@ class TaskManager:
 
         try:
             manifest = info.manifest
-            if build_pdf:
+            if build_pdf and not self._is_pdf_only_site(url):
                 # One-click archive path: the higher-level download is the
                 # same robust path as `bookget download`, so it writes
                 # images/, metadata.json, raw manifest and structure.json in

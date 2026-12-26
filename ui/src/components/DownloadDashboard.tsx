@@ -100,6 +100,7 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
   const currentManifest = currentTaskId ? manifests[currentTaskId] : null;
   const isCurrentDownloading = currentTaskId ? activeDownloads.has(currentTaskId) : false;
   const bookDir = currentBookDir || outputDir;
+  const pdfOnlySite = Boolean(siteInfo && !siteInfo.supports_images && siteInfo.supports_pdf);
 
   const handleDownloadWithPdf = useCallback(() => {
     if (!currentTaskId) return;
@@ -244,7 +245,8 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
           {siteInfo && (
             <div className="source-site-row">
               <span className="source-site">已识别来源：<strong>{siteInfo.site_name}</strong></span>
-              <span className="feature-chip">图片</span>
+              {siteInfo.supports_images && <span className="feature-chip">图片</span>}
+              {siteInfo.supports_pdf && <span className="feature-chip">PDF</span>}
               {siteInfo.supports_text && <span className="feature-chip">文字</span>}
             </div>
           )}
@@ -263,22 +265,24 @@ export const DownloadDashboard: React.FC<DownloadDashboardProps> = ({
           </div>
           <div className="oneclick-bar">
             <div className="oneclick-copy">
-              <strong>一步生成归档 PDF</strong>
-              <span>下载全书原图，自动取 IIIF 卷级目录并无损合成 PDF。PDF 存为 年份.文件夹名.主标题；可附加章级 TSV，用完后自动校验。</span>
+              <strong>{pdfOnlySite ? '下载原站 PDF' : '一步生成归档 PDF'}</strong>
+              <span>{pdfOnlySite
+                ? '这个站点直接提供整本 PDF，没有逐页图片。点击后按原站 PDF 下载，不会重编码，也不使用章级 TSV。'
+                : '下载全书原图，自动取 IIIF 卷级目录并无损合成 PDF。PDF 存为 年份.文件夹名.主标题；可附加章级 TSV，用完后自动校验。'}</span>
             </div>
             <div className="oneclick-actions">
-              <label className="tsv-pick" title={outlineName || '选择 id / parent / title / start_canvas 四列 TSV'}>
+              {!pdfOnlySite && <label className="tsv-pick" title={outlineName || '选择 id / parent / title / start_canvas 四列 TSV'}>
                 <input type="file" accept=".tsv,.txt,text/tab-separated-values,text/plain"
                        onChange={handleOutlineFile} />
                 <span>{outlineName || '选择章级 TSV（可选）'}</span>
-              </label>
-              {outlineName && (
+              </label>}
+              {!pdfOnlySite && outlineName && (
                 <button type="button" className="tsv-clear" onClick={clearOutlineFile}>清除</button>
               )}
               <button type="button" className="btn btn-primary oneclick-button"
                       disabled={isCurrentDownloading}
                       onClick={handleDownloadWithPdf}>
-                {isCurrentDownloading ? '下载中…' : '一键下载并合成 PDF'}
+                {isCurrentDownloading ? '下载中…' : pdfOnlySite ? '一键下载原站 PDF' : '一键下载并合成 PDF'}
               </button>
             </div>
           </div>

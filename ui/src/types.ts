@@ -62,6 +62,7 @@ export interface SiteInfo {
   site_domains: string[];
   supports_text: boolean;
   supports_images: boolean;
+  supports_pdf?: boolean;
 }
 
 /** Download event pushed from backend */
