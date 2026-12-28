@@ -7,6 +7,8 @@ from bookget.exceptions import MetadataExtractionError
 
 MANIFEST = ("https://www.iiif.ku-orcas.kansai-u.ac.jp/iiif/books/"
             "002720833/manifest.json")
+HAKUEN_MANIFEST = ("https://www.iiif.ku-orcas.kansai-u.ac.jp/iiif/"
+                   "hakuen_bunko/002434709/manifest.json")
 
 
 class TestExtractBookId:
@@ -24,6 +26,21 @@ class TestExtractBookId:
         with pytest.raises(MetadataExtractionError):
             KansaiOrcasAdapter().extract_book_id(
                 "https://www.iiif.ku-orcas.kansai-u.ac.jp/news")
+
+    def test_direct_collection_manifest_keeps_its_real_url(self):
+        adapter = KansaiOrcasAdapter()
+        assert adapter.extract_book_id(HAKUEN_MANIFEST) == "002434709"
+        # Do not rebuild the legacy /iiif/books/... URL: it 404s for this item.
+        assert adapter.get_manifest_url("002434709") == HAKUEN_MANIFEST
+
+    def test_viewer_query_with_collection_manifest(self):
+        viewer = (
+            "https://www.iiif.ku-orcas.kansai-u.ac.jp/viewer?manifest="
+            + HAKUEN_MANIFEST
+        )
+        adapter = KansaiOrcasAdapter()
+        assert adapter.extract_book_id(viewer) == "002434709"
+        assert adapter.get_manifest_url("002434709") == HAKUEN_MANIFEST
 
 
 class TestManifestUrl:
