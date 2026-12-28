@@ -4,5 +4,5 @@ from .config import Config
 from .exceptions import GujiResourceError
 
 # Keep in sync with [project] version in pyproject.toml.
-__version__ = "0.5.15"
+__version__ = "0.5.16"
 __all__ = ["Config", "GujiResourceError"]
